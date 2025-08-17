@@ -37,6 +37,7 @@ int main(int argc, char* argv[])
 	auto gltf_structure_transform_component = gltf_structure_entity->add_component<EC::TransformComponent>();
 	auto gltf_structure_mesh_component = gltf_structure_entity->add_component<EC::GltfMeshRenderComponent>();
 	gltf_structure_mesh_component->set_gltf_file_path("..\\assets\\structure.glb");
+	//gltf_structure_mesh_component->set_gltf_file_path("..\\assets\\sponza\\sponza.gltf");
 
 	EC::Entity* light_entity = entity_manager->create_entity();
 	auto directional_light_component = light_entity->add_component<EC::DirectionaLightRenderComponent>();

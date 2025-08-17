@@ -80,7 +80,14 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 	// fastgltf::Options::LoadExternalImages;
 
 	fastgltf::GltfDataBuffer data;
-	data.loadFromFile(file_path);
+
+	const bool buffer_loaded = data.loadFromFile(file_path);
+
+	if (!buffer_loaded)
+	{
+		std::cerr << "Failed to load glTF buffer for path: " << file_path << std::endl;
+		return {};
+	}
 
 	fastgltf::Asset gltf;
 
@@ -220,10 +227,19 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 		if (material.pbrData.baseColorTexture.has_value())
 		{
 			size_t img = gltf.textures[material.pbrData.baseColorTexture.value().textureIndex].imageIndex.value();
-			size_t sampler = gltf.textures[material.pbrData.baseColorTexture.value().textureIndex].samplerIndex.value();
-
+			
 			material_resources.color_image = images[img];
-			material_resources.color_sampler = gltf_mesh.m_samplers[sampler];
+			
+			auto sampler_index = gltf.textures[material.pbrData.baseColorTexture.value().textureIndex].samplerIndex;
+
+			if (sampler_index.has_value())
+			{
+				material_resources.color_sampler = gltf_mesh.m_samplers[sampler_index.value()];
+			}
+			else
+			{
+				material_resources.color_sampler = default_sampler;
+			}
 		}
 		// build material
 		*new_material_instance = build_material(device, passType, material_resources, gltf_mesh.m_descriptor_pool);
