@@ -8,63 +8,63 @@ void MagmaEngine::init(Features features)
 
 	if (bit_set.test(static_cast<size_t>(Features::EC)))
 	{
-		_entity_manager = std::make_unique<EC::EntityManager>();
+		m_entity_manager = std::make_unique<EC::EntityManager>();
 		
-		_logger.log("Entity Manager initialized");
+		m_logger.log("Entity Manager initialized");
 	}
 
 	if (bit_set.test(static_cast<size_t>(Features::Test)))
 	{
-		_logger.log("Test initialized");
+		m_logger.log("Test initialized");
 	}
 
-	_sdl_manager.init(1700, 900);
+	m_sdl_manager.init(1700, 900);
 
-	_injector.register_one_type(&_logger);
+	m_injector.register_one_type(&m_logger);
 
-	_renderer.init(_sdl_manager.get_width(), _sdl_manager.get_height(), _sdl_manager.get_sdl_window());
-	_injector.register_one_type(&_renderer);
+	m_renderer.init(m_sdl_manager.get_width(), m_sdl_manager.get_height(), m_sdl_manager.get_sdl_window());
+	m_injector.register_one_type(&m_renderer);
 
-	_time_manager.init();
-	_injector.register_one_type(&_time_manager);
+	m_time_manager.init();
+	m_injector.register_one_type(&m_time_manager);
 
-	if (_entity_manager)
+	if (m_entity_manager)
 	{
-		_entity_manager->init(&_injector);
+		m_entity_manager->init(&m_injector);
 	}
 
-	_last_time_update = _time_manager.get_elapsed_time();
+	m_last_time_update = m_time_manager.get_elapsed_time();
 }
 
 void MagmaEngine::run()
 {
-	_logger.log("MagmaEngine loop started.");
+	m_logger.log("MagmaEngine loop started.");
 
 	auto process_sdl_event = std::bind(&MagmaEngine::process_sdl_event, this, std::placeholders::_1);
 	auto update = std::bind(&MagmaEngine::update, this);
 
-	_sdl_manager.run(process_sdl_event, update);
+	m_sdl_manager.run(process_sdl_event, update);
 }
 
 void MagmaEngine::process_sdl_event(const SDL_Event* sdl_event)
 {
-	_renderer.process_sdl_event(sdl_event);
+	m_renderer.process_sdl_event(sdl_event);
 }
 
 bool MagmaEngine::update()
 {
-	float elapsed_time = _time_manager.get_elapsed_time();
-	float delta_time = elapsed_time - _last_time_update;
-	_last_time_update = elapsed_time;
+	float elapsed_time = m_time_manager.get_elapsed_time();
+	float delta_time = elapsed_time - m_last_time_update;
+	m_last_time_update = elapsed_time;
 
-	if (_entity_manager)
+	if (m_entity_manager)
 	{
-		_entity_manager->update(delta_time);
+		m_entity_manager->update(delta_time);
 	}
 
-	if (_sdl_manager.is_window_visible())
+	if (m_sdl_manager.is_window_visible())
 	{
-		_renderer.draw();
+		m_renderer.draw();
 	}
 	else
 	{
@@ -77,7 +77,7 @@ bool MagmaEngine::update()
 
 void MagmaEngine::cleanup()
 {
-	_renderer.cleanup();
+	m_renderer.cleanup();
 
-	_sdl_manager.cleanup();
+	m_sdl_manager.cleanup();
 }
