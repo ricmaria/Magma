@@ -104,7 +104,7 @@ private:
 	{
 		glm::mat4 view;
 		glm::mat4 proj;
-		glm::mat4 viewproj;
+		glm::mat4 proj_view;
 		glm::vec4 ambient_color;
 		glm::vec4 sunlight_direction; // w for sun power
 		glm::vec4 sunlight_color;

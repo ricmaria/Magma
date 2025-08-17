@@ -2,7 +2,7 @@ layout(set = 0, binding = 0) uniform SceneData
 {   
 	mat4 view;
 	mat4 proj;
-	mat4 viewproj;
+	mat4 proj_view;
 	vec4 ambient_color;
 	vec4 sunlight_direction; //w for sun power
 	vec4 sunlight_color;

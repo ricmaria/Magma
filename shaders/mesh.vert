@@ -9,7 +9,8 @@ layout (location = 0) out vec3 out_normal;
 layout (location = 1) out vec3 out_color;
 layout (location = 2) out vec2 out_uv;
 
-struct Vertex {
+struct Vertex
+{
 
 	vec3 position;
 	float uv_x;
@@ -18,14 +19,15 @@ struct Vertex {
 	vec4 color;
 }; 
 
-layout(buffer_reference, std430) readonly buffer VertexBuffer{ 
+layout(buffer_reference, std430) readonly buffer VertexBuffer
+{ 
 	Vertex vertices[];
 };
 
 //push constants block
 layout( push_constant ) uniform constants
 {
-	mat4 render_matrix;
+	mat4 world;
 	VertexBuffer vertex_buffer;
 } push_constants;
 
@@ -35,9 +37,9 @@ void main()
 	
 	vec4 position = vec4(v.position, 1.0f);
 
-	gl_Position =  scene_data.viewproj * push_constants.render_matrix * position;
+	gl_Position =  scene_data.proj_view * push_constants.world * position;
 
-	out_normal = (push_constants.render_matrix * vec4(v.normal, 0.f)).xyz;
+	out_normal = (push_constants.world * vec4(v.normal, 0.f)).xyz;
 	out_color = v.color.xyz * material_data.color_factors.xyz;	
 	out_uv.x = v.uv_x;
 	out_uv.y = v.uv_y;

@@ -57,7 +57,7 @@ struct GpuMeshBuffers
 // push constants for our mesh object draws
 struct GpuDrawPushConstants
 {
-	glm::mat4 world_matrix;
+	glm::mat4 world;
 	VkDeviceAddress vertex_buffer;
 };
 

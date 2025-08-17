@@ -29,7 +29,7 @@
 #include "geometry.h"
 #include "gltf_mesh_loader.h"
 
-constexpr bool bUseValidationLayers = true;
+constexpr bool g_use_validation_layers = true;
 
 void VulkanRenderer::init(uint32_t width, uint32_t height, SDL_Window* window)
 {
@@ -244,7 +244,7 @@ void VulkanRenderer::init_vulkan()
 
 	//make the vulkan instance, with basic debug features
 	auto inst_ret = builder.set_app_name("Example Vulkan Application")
-		.request_validation_layers(bUseValidationLayers)
+		.request_validation_layers(g_use_validation_layers)
 		.use_default_debug_messenger()
 		.require_api_version(1, 3, 0)
 		.build();
@@ -269,8 +269,8 @@ void VulkanRenderer::init_vulkan()
 
 	//use vkbootstrap to select a gpu. 
 	//We want a gpu that can write to the SDL surface and supports vulkan 1.3 with the correct features
-	vkb::PhysicalDeviceSelector selector{ vkb_inst };
-	vkb::PhysicalDevice physical_device = selector
+	vkb::PhysicalDeviceSelector vkb_selector{ vkb_inst };
+	vkb::PhysicalDevice vkb_physical_device = vkb_selector
 		.set_minimum_version(1, 3)
 		.set_required_features_13(features13)
 		.set_required_features_12(features12)
@@ -279,17 +279,17 @@ void VulkanRenderer::init_vulkan()
 		.value();
 
 	//create the final vulkan device
-	vkb::DeviceBuilder device_builder{ physical_device };
+	vkb::DeviceBuilder vkb_device_builder{ vkb_physical_device };
 
-	vkb::Device vkbDevice = device_builder.build().value();
+	vkb::Device vkb_device = vkb_device_builder.build().value();
 
 	// Get the VkDevice handle used in the rest of a vulkan application
-	m_device = vkbDevice.device;
-	m_chosen_gpu = physical_device.physical_device;
+	m_device = vkb_device.device;
+	m_chosen_gpu = vkb_physical_device.physical_device;
 
 	// use vkbootstrap to get a Graphics queue
-	m_graphics_queue = vkbDevice.get_queue(vkb::QueueType::graphics).value();
-	m_graphics_queue_family = vkbDevice.get_queue_index(vkb::QueueType::graphics).value();
+	m_graphics_queue = vkb_device.get_queue(vkb::QueueType::graphics).value();
+	m_graphics_queue_family = vkb_device.get_queue_index(vkb::QueueType::graphics).value();
 
 	// initialize the memory allocator
 	VmaAllocatorCreateInfo allocator_info = {};
@@ -309,8 +309,11 @@ void VulkanRenderer::init_swapchain()
 {
 	create_swapchain(m_window_extent.width, m_window_extent.height);
 
+		// create the draw image
+
 	//draw image size will match the window
-	VkExtent3D draw_image_extent = {
+	VkExtent3D draw_image_extent =
+	{
 		m_window_extent.width,
 		m_window_extent.height,
 		1
@@ -341,20 +344,24 @@ void VulkanRenderer::init_swapchain()
 
 	VK_CHECK(vkCreateImageView(m_device, &draw_image_view_info, nullptr, &m_draw_image.image_view));
 
+		// create the depth image
+
 	m_depth_image.image_format = VK_FORMAT_D32_SFLOAT;
 	m_depth_image.image_extent = draw_image_extent;
 	VkImageUsageFlags depth_image_usages{};
 	depth_image_usages |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
-	VkImageCreateInfo dimg_info = vkinit::image_create_info(m_depth_image.image_format, depth_image_usages, draw_image_extent);
+	VkImageCreateInfo depth_image_info = vkinit::image_create_info(m_depth_image.image_format, depth_image_usages, draw_image_extent);
 
 	//allocate and create the image
-	vmaCreateImage(m_allocator, &dimg_info, &rimg_allocinfo, &m_depth_image.image, &m_depth_image.allocation, nullptr);
+	vmaCreateImage(m_allocator, &depth_image_info, &rimg_allocinfo, &m_depth_image.image, &m_depth_image.allocation, nullptr);
 
-	//build a image-view for the draw image to use for rendering
+	//build a image-view for the depth image to use for rendering
 	VkImageViewCreateInfo depth_image_view_info = vkinit::image_view_create_info(m_depth_image.image_format, m_depth_image.image, VK_IMAGE_ASPECT_DEPTH_BIT);
 
 	VK_CHECK(vkCreateImageView(m_device, &depth_image_view_info, nullptr, &m_depth_image.image_view));
+
+		 // clean up
 
 	//add to deletion queues
 	m_main_deletion_queue.push_function([=]()
@@ -1051,7 +1058,7 @@ void VulkanRenderer::add_render_objects_to_context()
 
 	m_scene_data.view = view;
 	m_scene_data.proj = projection;
-	m_scene_data.viewproj = projection * view;
+	m_scene_data.proj_view = projection * view;
 
 	//some default lighting parameters
 	m_scene_data.ambient_color = glm::vec4(.1f);
@@ -1150,7 +1157,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	for (uint32_t i = 0; i < m_main_render_context.opaque_surfaces.size(); i++)
 	{
-		if (is_visible(m_main_render_context.opaque_surfaces[i], m_scene_data.viewproj))
+		if (is_visible(m_main_render_context.opaque_surfaces[i], m_scene_data.proj_view))
 		{
 			opaque_draws.push_back(i);
 		}
@@ -1179,7 +1186,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	for (uint32_t i = 0; i < m_main_render_context.transparent_surfaces.size(); i++)
 	{
-		if (is_visible(m_main_render_context.transparent_surfaces[i], m_scene_data.viewproj))
+		if (is_visible(m_main_render_context.transparent_surfaces[i], m_scene_data.proj_view))
 		{
 			transparent_draws.push_back(i);
 		}
@@ -1283,7 +1290,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 			// calculate final mesh matrix
 			GpuDrawPushConstants push_constants;
-			push_constants.world_matrix = r.transform;
+			push_constants.world = r.transform;
 			push_constants.vertex_buffer = r.vertex_buffer_address;
 
 			vkCmdPushConstants(cmd, r.material->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
