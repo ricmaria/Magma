@@ -135,7 +135,7 @@ private:
 	void init_descriptors();
 	void init_pipelines();
 	void init_background_pipelines();
-	void init_default_data();
+	void init_default_assets();
 	void init_imgui();
 
 	void create_swapchain(uint32_t width, uint32_t height);
@@ -235,7 +235,7 @@ private:
 	VkSampler m_default_sampler_linear;
 	VkSampler m_default_sampler_nearest;
 
-	MaterialInstance m_default_data;
+	MaterialInstance m_default_material_instance;
 	MetallicRoughnessMaterial m_metal_rough_material;
 
 	RenderContext m_main_render_context;

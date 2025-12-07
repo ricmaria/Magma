@@ -50,7 +50,7 @@ void VulkanRenderer::init(uint32_t width, uint32_t height, SDL_Window* window)
 
 	init_pipelines();
 
-	init_default_data();
+	init_default_assets();
 
 	init_imgui();
 
@@ -464,9 +464,9 @@ void VulkanRenderer::init_descriptors()
 	//allocate a descriptor set for our draw image
 	m_compute_draw_image_descriptor_set = m_global_descriptor_allocator.allocate(m_device, m_compute_draw_image_descriptor_layout);
 
-	VkDescriptorImageInfo img_info{};
-	img_info.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-	img_info.imageView = m_draw_image.image_view;
+	VkDescriptorImageInfo image_info{};
+	image_info.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+	image_info.imageView = m_draw_image.image_view;
 
 	VkWriteDescriptorSet compute_draw_image_write = {};
 	compute_draw_image_write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -476,7 +476,7 @@ void VulkanRenderer::init_descriptors()
 	compute_draw_image_write.dstSet = m_compute_draw_image_descriptor_set;
 	compute_draw_image_write.descriptorCount = 1;
 	compute_draw_image_write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-	compute_draw_image_write.pImageInfo = &img_info;
+	compute_draw_image_write.pImageInfo = &image_info;
 
 	vkUpdateDescriptorSets(m_device, 1, &compute_draw_image_write, 0, nullptr);
 
@@ -546,25 +546,25 @@ void VulkanRenderer::init_pipelines()
 
 void VulkanRenderer::init_background_pipelines()
 {
-	// create the pipeline layout
+	// create the compute pipeline layout
 
-	VkPipelineLayoutCreateInfo compute_layout{};
-	compute_layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	compute_layout.pNext = nullptr;
-	compute_layout.pSetLayouts = &m_compute_draw_image_descriptor_layout;
-	compute_layout.setLayoutCount = 1;
+	VkPipelineLayoutCreateInfo compute_pipeline_layout_info{};
+	compute_pipeline_layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+	compute_pipeline_layout_info.pNext = nullptr;
+	compute_pipeline_layout_info.pSetLayouts = &m_compute_draw_image_descriptor_layout;
+	compute_pipeline_layout_info.setLayoutCount = 1;
 
-	VkPushConstantRange push_constant{};
-	push_constant.offset = 0;
-	push_constant.size = sizeof(ComputePushConstants);
-	push_constant.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+	VkPushConstantRange push_constant_range{};
+	push_constant_range.offset = 0;
+	push_constant_range.size = sizeof(ComputePushConstants);
+	push_constant_range.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
 
-	compute_layout.pPushConstantRanges = &push_constant;
-	compute_layout.pushConstantRangeCount = 1;
+	compute_pipeline_layout_info.pPushConstantRanges = &push_constant_range;
+	compute_pipeline_layout_info.pushConstantRangeCount = 1;
 
-	VK_CHECK(vkCreatePipelineLayout(m_device, &compute_layout, nullptr, &m_compute_pipeline_layout));
+	VK_CHECK(vkCreatePipelineLayout(m_device, &compute_pipeline_layout_info, nullptr, &m_compute_pipeline_layout));
 
-	//create the pipeline
+	//create the compute pipeline
 
 	VkShaderModule gradient_shader;
 	if (!vkutil::load_shader_module("../shaders/gradient_color.comp.spv", m_device, &gradient_shader))
@@ -593,11 +593,11 @@ void VulkanRenderer::init_background_pipelines()
 	stage_info.module = gradient_shader;
 	stage_info.pName = "main";
 
-	VkComputePipelineCreateInfo compute_pipeline_create_info{};
-	compute_pipeline_create_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-	compute_pipeline_create_info.pNext = nullptr;
-	compute_pipeline_create_info.layout = m_compute_pipeline_layout;
-	compute_pipeline_create_info.stage = stage_info;
+	VkComputePipelineCreateInfo compute_pipeline_info{};
+	compute_pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+	compute_pipeline_info.pNext = nullptr;
+	compute_pipeline_info.layout = m_compute_pipeline_layout;
+	compute_pipeline_info.stage = stage_info;
 
 	ComputeEffect gradient;
 	gradient.layout = m_compute_pipeline_layout;
@@ -608,19 +608,20 @@ void VulkanRenderer::init_background_pipelines()
 	gradient.data.data1 = glm::vec4(1, 0, 0, 1);
 	gradient.data.data2 = glm::vec4(0, 0, 1, 1);
 
-	VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &compute_pipeline_create_info, nullptr, &gradient.pipeline));
+	VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &compute_pipeline_info, nullptr, &gradient.pipeline));
 
 	//change the shader module only to create the sky shader
-	compute_pipeline_create_info.stage.module = sky_shader;
+	compute_pipeline_info.stage.module = sky_shader;
 
 	ComputeEffect sky;
 	sky.layout = m_compute_pipeline_layout;
 	sky.name = "sky";
 	sky.data = {};
+
 	//default sky parameters
 	sky.data.data1 = glm::vec4(0.1, 0.2, 0.4, 0.97);
 
-	VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &compute_pipeline_create_info, nullptr, &sky.pipeline));
+	VK_CHECK(vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &compute_pipeline_info, nullptr, &sky.pipeline));
 
 	//add the 2 background effects into the array
 	m_background_effects.push_back(gradient);
@@ -637,7 +638,7 @@ void VulkanRenderer::init_background_pipelines()
 		});
 }
 
-void VulkanRenderer::init_default_data()
+void VulkanRenderer::init_default_assets()
 {
 		// textures
 
@@ -699,18 +700,18 @@ void VulkanRenderer::init_default_data()
 
 	//write the buffer
 	MetallicRoughnessMaterial::MaterialConstants* scene_uniform_data = (MetallicRoughnessMaterial::MaterialConstants*)material_constants.allocation->GetMappedData();
-	scene_uniform_data->color_factors = glm::vec4{ 1,1,1,1 };
-	scene_uniform_data->metal_rough_factors = glm::vec4{ 1,0.5,0,0 };
+	scene_uniform_data->color_factors = glm::vec4{ 1, 1, 1, 1 };
+	scene_uniform_data->metal_rough_factors = glm::vec4{ 1, 0.5, 0, 0 };
+
+	material_resources.data_buffer = material_constants.buffer;
+	material_resources.data_buffer_offset = 0;
+
+	m_default_material_instance = m_metal_rough_material.write_material(m_device, MaterialPassType::MainColor, material_resources, m_global_descriptor_allocator);
 
 	m_main_deletion_queue.push_function([=, this]()
 		{
 			destroy_buffer(material_constants);
 		});
-
-	material_resources.data_buffer = material_constants.buffer;
-	material_resources.data_buffer_offset = 0;
-
-	m_default_data = m_metal_rough_material.write_material(m_device, MaterialPassType::MainColor, material_resources, m_global_descriptor_allocator);
 
 		// gizmo
 
@@ -718,15 +719,15 @@ void VulkanRenderer::init_default_data()
 	std::vector<uint32_t> gizmo_indices;
 	Geometry::create_gizmo(gizmo_vertices, gizmo_indices);
 
-	GeoSurface gizmo_geosurface;
-	gizmo_geosurface.start_index = 0;
-	gizmo_geosurface.count = gizmo_indices.size();
-	gizmo_geosurface.bounds = Geometry::compute_bounds(gizmo_vertices);
-	gizmo_geosurface.material_instance = std::make_shared<MaterialInstance>(m_default_data);
+	GeoSurface gizmo_geo_surface;
+	gizmo_geo_surface.start_index = 0;
+	gizmo_geo_surface.count = gizmo_indices.size();
+	gizmo_geo_surface.bounds = Geometry::compute_bounds(gizmo_vertices);
+	gizmo_geo_surface.material_instance = std::make_shared<MaterialInstance>(m_default_material_instance);
 
 	std::shared_ptr<MeshAsset> gizmo_mesh_asset = std::make_shared<MeshAsset>();
 	gizmo_mesh_asset->name = "gizmo";
-	gizmo_mesh_asset->surfaces.push_back(gizmo_geosurface);
+	gizmo_mesh_asset->surfaces.push_back(gizmo_geo_surface);
 	gizmo_mesh_asset->mesh_buffers = upload_mesh(gizmo_indices, gizmo_vertices);
 	
 	std::shared_ptr<MeshNode> gizmo_node = std::make_shared<MeshNode>();
@@ -735,8 +736,6 @@ void VulkanRenderer::init_default_data()
 	gizmo_node->world_transform = glm::mat4{ 1.f };
 
 	m_predefined_meshes["gizmo"] = std::move(gizmo_node);
-
-		// deletion queue
 
 	m_main_deletion_queue.push_function([=]()
 		{
