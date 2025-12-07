@@ -38,7 +38,7 @@ private:
 
 	std::vector<VkSampler> m_samplers;
 
-	DescriptorAllocatorGrowable m_descriptor_pool;
+	DescriptorAllocator m_descriptor_pool;
 
 	AllocatedBuffer m_material_data_buffer;
 

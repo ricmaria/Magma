@@ -28,7 +28,7 @@ public:
 	void build_pipelines(VkDevice device, VkDescriptorSetLayout gpuScene_data_descriptor_layout, VkFormat draw_image_format, VkFormat depth_image_format);
 	void clear_resources(VkDevice device);
 
-	MaterialInstance write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocatorGrowable& descriptor_allocator);
+	MaterialInstance write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocator& descriptor_allocator);
 
 private:
 	MaterialPipeline m_opaque_pipeline;

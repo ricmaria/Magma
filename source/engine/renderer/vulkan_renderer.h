@@ -79,7 +79,7 @@ private:
 		VkFence render_fence;
 
 		DeletionQueue deletion_queue;
-		DescriptorAllocatorGrowable frame_descriptors;
+		DescriptorAllocator frame_descriptors;
 	};
 
 	struct ComputePushConstants
@@ -206,7 +206,7 @@ private:
 	VkExtent2D m_draw_extent;
 	float m_render_scale = 1.f;
 
-	DescriptorAllocatorGrowable m_global_descriptor_allocator;
+	DescriptorAllocator m_global_descriptor_allocator;
 
 	VkDescriptorSet m_draw_image_descriptors;
 	VkDescriptorSetLayout m_draw_image_descriptor_layout;

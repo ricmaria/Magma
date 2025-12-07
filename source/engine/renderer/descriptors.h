@@ -19,41 +19,26 @@ public:
 	struct PoolSizeRatio
 	{
 		VkDescriptorType type;
-		float ratio;
+		float ratio;	//this can be any positive number, as it will be divided by the total
 	};
-
-	void init_pool(VkDevice device, uint32_t max_sets, std::span<PoolSizeRatio> pool_ratios);
-	void clear_descriptors(VkDevice device);
-	void destroy_pool(VkDevice device);
-
-	VkDescriptorSet allocate(VkDevice device, VkDescriptorSetLayout layout);
-
-private:
-	VkDescriptorPool m_pool;
-};
-
-class DescriptorAllocatorGrowable
-{
-public:
-	struct PoolSizeRatio
-	{
-		VkDescriptorType type;
-		float ratio;
-	};
-
-	void init(VkDevice device, uint32_t initial_sets, std::span<PoolSizeRatio> pool_ratios);
+		
+	void init(VkDevice device, uint32_t initial_total_descriptors_count, std::span<PoolSizeRatio> pool_ratios);
 	void clear_pools(VkDevice device);
 	void destroy_pools(VkDevice device);
 
 	VkDescriptorSet allocate(VkDevice device, VkDescriptorSetLayout layout, void* pNext = nullptr);
 private:
 	VkDescriptorPool get_pool(VkDevice device);
-	VkDescriptorPool create_pool(VkDevice device, uint32_t set_count, std::span<PoolSizeRatio> pool_ratios);
+		//total_descriptors_count is the total number of descriptor (sets) that the pool can allocate
+		//this number can be composed of one or more blocks, each block of a different type (like image, buffer, etc.)
+		//the number of descriptor (sets) for each block is specified as the ratio of the total number, with the parameter pool_ratios
+		//this allows us to create pools of different sizes, but with the same distribution of descriptor types
+	VkDescriptorPool create_pool(VkDevice device, uint32_t total_descriptors_count, std::span<PoolSizeRatio> pool_ratios);
 
 	std::vector<PoolSizeRatio> m_ratios;
 	std::vector<VkDescriptorPool> m_full_pools;
 	std::vector<VkDescriptorPool> m_ready_pools;
-	uint32_t m_sets_per_pool;
+	uint32_t m_total_descriptors_count_per_pool;
 };
 
 class DescriptorWriter

@@ -245,7 +245,7 @@ void VulkanRenderer::init_vulkan()
 	vkb::InstanceBuilder builder;
 
 	//make the vulkan instance, with basic debug features
-	auto inst_ret = builder.set_app_name("Example Vulkan Application")
+	auto inst_ret = builder.set_app_name("Magma Vulkan Application")
 		.request_validation_layers(g_use_validation_layers)
 		.use_default_debug_messenger()
 		.require_api_version(1, 3, 0)
@@ -321,7 +321,7 @@ void VulkanRenderer::init_swapchain()
 		1
 	};
 
-	//hardcoding the draw format to 32 bit float
+	//hardcoding the draw format to 16 bit float
 	m_draw_image.image_format = VK_FORMAT_R16G16B16A16_SFLOAT;
 	m_draw_image.image_extent = draw_image_extent;
 
@@ -334,12 +334,12 @@ void VulkanRenderer::init_swapchain()
 	VkImageCreateInfo draw_img_info = vkinit::image_create_info(m_draw_image.image_format, draw_image_usages, draw_image_extent);
 
 	//for the draw image, we want to allocate it from gpu local memory
-	VmaAllocationCreateInfo rimg_allocinfo = {};
-	rimg_allocinfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
-	rimg_allocinfo.requiredFlags = VkMemoryPropertyFlags(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+	VmaAllocationCreateInfo draw_img_alloc_info = {};
+	draw_img_alloc_info.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+	draw_img_alloc_info.requiredFlags = VkMemoryPropertyFlags(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
 	//allocate and create the image
-	vmaCreateImage(m_allocator, &draw_img_info, &rimg_allocinfo, &m_draw_image.image, &m_draw_image.allocation, nullptr);
+	vmaCreateImage(m_allocator, &draw_img_info, &draw_img_alloc_info, &m_draw_image.image, &m_draw_image.allocation, nullptr);
 
 	//build a image-view for the draw image to use for rendering
 	VkImageViewCreateInfo draw_image_view_info = vkinit::image_view_create_info(m_draw_image.image_format, m_draw_image.image, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -356,7 +356,7 @@ void VulkanRenderer::init_swapchain()
 	VkImageCreateInfo depth_image_info = vkinit::image_create_info(m_depth_image.image_format, depth_image_usages, draw_image_extent);
 
 	//allocate and create the image
-	vmaCreateImage(m_allocator, &depth_image_info, &rimg_allocinfo, &m_depth_image.image, &m_depth_image.allocation, nullptr);
+	vmaCreateImage(m_allocator, &depth_image_info, &draw_img_alloc_info, &m_depth_image.image, &m_depth_image.allocation, nullptr);
 
 	//build a image-view for the depth image to use for rendering
 	VkImageViewCreateInfo depth_image_view_info = vkinit::image_view_create_info(m_depth_image.image_format, m_depth_image.image, VK_IMAGE_ASPECT_DEPTH_BIT);
@@ -437,13 +437,18 @@ void VulkanRenderer::init_sync_structures()
 
 void VulkanRenderer::init_descriptors()
 {
-	//create a descriptor pool that will hold 10 sets with 1 image each
-	std::vector<DescriptorAllocatorGrowable::PoolSizeRatio> sizes =
+	//we specify the total number of descriptors in a pool, and then the ratios for each type of those descriptors
+	//for example { {..._IMAGE, 0.5} {..._BUFFER, 0.5} } specifies that half of the descriptors are images, half are buffers
+
+	//create a descriptor pool that will hold descriptors that are all images (ie. just one ratio object with ratio = 1)
+	std::vector<DescriptorAllocator::PoolSizeRatio> pool_ratios =
 	{
 		{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1 }
 	};
 
-	m_global_descriptor_allocator.init(m_device, 10, sizes);
+	constexpr uint32_t total_descriptors_count = 10;	//initial total number of descriptors, which in this case means 10 images
+
+	m_global_descriptor_allocator.init(m_device, total_descriptors_count, pool_ratios);
 
 	//make the descriptor set layout for our compute draw
 	{
@@ -482,14 +487,14 @@ void VulkanRenderer::init_descriptors()
 	for (int i = 0; i < FRAME_OVERLAP; i++)
 	{
 		// create a descriptor pool
-		std::vector<DescriptorAllocatorGrowable::PoolSizeRatio> frame_sizes = {
+		std::vector<DescriptorAllocator::PoolSizeRatio> frame_sizes = {
 			{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3 },
 			{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 },
 			{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 3 },
 			{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4 },
 		};
 
-		m_frames[i].frame_descriptors = DescriptorAllocatorGrowable{};
+		m_frames[i].frame_descriptors = DescriptorAllocator{};
 		m_frames[i].frame_descriptors.init(m_device, 1000, frame_sizes);
 
 		m_main_deletion_queue.push_function([&, i]()
@@ -1029,7 +1034,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 		}
 	};
 
-	auto build_material_func = [this](VkDevice device, MaterialPassType pass, const MetallicRoughnessMaterial::MaterialResources& resources, DescriptorAllocatorGrowable& descriptor_allocator)
+	auto build_material_func = [this](VkDevice device, MaterialPassType pass, const MetallicRoughnessMaterial::MaterialResources& resources, DescriptorAllocator& descriptor_allocator)
 		{
 			return m_metal_rough_material.write_material(device, pass, resources, descriptor_allocator);
 		};

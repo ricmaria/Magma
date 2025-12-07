@@ -75,7 +75,7 @@ void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSet
 	vkDestroyShaderModule(device, mesh_vertex_shader, nullptr);
 }
 
-MaterialInstance MetallicRoughnessMaterial::write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocatorGrowable& descriptor_allocator)
+MaterialInstance MetallicRoughnessMaterial::write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocator& descriptor_allocator)
 {
 	MaterialInstance material_instance;
 	material_instance.pass_type = pass;
