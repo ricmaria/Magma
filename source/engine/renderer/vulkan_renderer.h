@@ -79,7 +79,7 @@ private:
 		VkFence render_fence;
 
 		DeletionQueue deletion_queue;
-		DescriptorAllocator frame_descriptors;
+		DescriptorAllocator descriptor_allocator;
 	};
 
 	struct ComputePushConstants
@@ -208,8 +208,8 @@ private:
 
 	DescriptorAllocator m_global_descriptor_allocator;
 
-	VkDescriptorSet m_draw_image_descriptors;
-	VkDescriptorSetLayout m_draw_image_descriptor_layout;
+	VkDescriptorSet m_compute_draw_image_descriptor_set;
+	VkDescriptorSetLayout m_compute_draw_image_descriptor_layout;
 
 	GPUSceneData m_scene_data;
 	VkDescriptorSetLayout m_gpu_scene_data_descriptor_layout;

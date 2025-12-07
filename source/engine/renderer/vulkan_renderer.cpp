@@ -131,7 +131,7 @@ void VulkanRenderer::draw_scene()
 	VK_CHECK(vkWaitForFences(m_device, 1, &get_current_frame().render_fence, true, 1000000000));
 
 	get_current_frame().deletion_queue.flush();
-	get_current_frame().frame_descriptors.clear_pools(m_device);
+	get_current_frame().descriptor_allocator.clear_pools(m_device);
 
 	VK_CHECK(vkResetFences(m_device, 1, &get_current_frame().render_fence));
 
@@ -437,6 +437,8 @@ void VulkanRenderer::init_sync_structures()
 
 void VulkanRenderer::init_descriptors()
 {
+		// create the global descriptor allocator
+
 	//we specify the total number of descriptors in a pool, and then the ratios for each type of those descriptors
 	//for example { {..._IMAGE, 0.5} {..._BUFFER, 0.5} } specifies that half of the descriptors are images, half are buffers
 
@@ -449,40 +451,44 @@ void VulkanRenderer::init_descriptors()
 	constexpr uint32_t total_descriptors_count = 10;	//initial total number of descriptors, which in this case means 10 images
 
 	m_global_descriptor_allocator.init(m_device, total_descriptors_count, pool_ratios);
+	
+		// create the compute draw image descriptor layout and set 
 
 	//make the descriptor set layout for our compute draw
 	{
 		DescriptorLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-		m_draw_image_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
+		m_compute_draw_image_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
 	}
 
 	//allocate a descriptor set for our draw image
-	m_draw_image_descriptors = m_global_descriptor_allocator.allocate(m_device, m_draw_image_descriptor_layout);
+	m_compute_draw_image_descriptor_set = m_global_descriptor_allocator.allocate(m_device, m_compute_draw_image_descriptor_layout);
 
 	VkDescriptorImageInfo img_info{};
 	img_info.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
 	img_info.imageView = m_draw_image.image_view;
 
-	VkWriteDescriptorSet draw_image_write = {};
-	draw_image_write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-	draw_image_write.pNext = nullptr;
+	VkWriteDescriptorSet compute_draw_image_write = {};
+	compute_draw_image_write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	compute_draw_image_write.pNext = nullptr;
 
-	draw_image_write.dstBinding = 0;
-	draw_image_write.dstSet = m_draw_image_descriptors;
-	draw_image_write.descriptorCount = 1;
-	draw_image_write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-	draw_image_write.pImageInfo = &img_info;
+	compute_draw_image_write.dstBinding = 0;
+	compute_draw_image_write.dstSet = m_compute_draw_image_descriptor_set;
+	compute_draw_image_write.descriptorCount = 1;
+	compute_draw_image_write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+	compute_draw_image_write.pImageInfo = &img_info;
 
-	vkUpdateDescriptorSets(m_device, 1, &draw_image_write, 0, nullptr);
+	vkUpdateDescriptorSets(m_device, 1, &compute_draw_image_write, 0, nullptr);
 
 	//make sure both the descriptor allocator and the new layout get cleaned up properly
 	m_main_deletion_queue.push_function([&]()
 		{
 			m_global_descriptor_allocator.destroy_pools(m_device);
 
-			vkDestroyDescriptorSetLayout(m_device, m_draw_image_descriptor_layout, nullptr);
+			vkDestroyDescriptorSetLayout(m_device, m_compute_draw_image_descriptor_layout, nullptr);
 		});
+
+		// create the descriptor allocators of the frames
 
 	for (int i = 0; i < FRAME_OVERLAP; i++)
 	{
@@ -494,16 +500,17 @@ void VulkanRenderer::init_descriptors()
 			{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4 },
 		};
 
-		m_frames[i].frame_descriptors = DescriptorAllocator{};
-		m_frames[i].frame_descriptors.init(m_device, 1000, frame_sizes);
+		m_frames[i].descriptor_allocator = DescriptorAllocator{};
+		m_frames[i].descriptor_allocator.init(m_device, 1000, frame_sizes);
 
 		m_main_deletion_queue.push_function([&, i]()
 			{
-				m_frames[i].frame_descriptors.destroy_pools(m_device);
+				m_frames[i].descriptor_allocator.destroy_pools(m_device);
 			});
 	}
-
-	//make the descriptor set layout for our scene data
+	
+		//create the descriptor set layout for the GPU scene data
+	
 	{
 		DescriptorLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
@@ -515,7 +522,8 @@ void VulkanRenderer::init_descriptors()
 			});
 	}
 
-	//make the descriptor set layout for our textured mesh draw
+		//create the descriptor set layout for the textured mesh draw
+	
 	{
 		DescriptorLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
@@ -543,7 +551,7 @@ void VulkanRenderer::init_background_pipelines()
 	VkPipelineLayoutCreateInfo compute_layout{};
 	compute_layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 	compute_layout.pNext = nullptr;
-	compute_layout.pSetLayouts = &m_draw_image_descriptor_layout;
+	compute_layout.pSetLayouts = &m_compute_draw_image_descriptor_layout;
 	compute_layout.setLayoutCount = 1;
 
 	VkPushConstantRange push_constant{};
@@ -1150,7 +1158,7 @@ void VulkanRenderer::draw_background(VkCommandBuffer cmd)
 	vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, effect.pipeline);
 
 	// bind the descriptor set containing the draw image for the compute pipeline
-	vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, effect.layout, 0, 1, &m_draw_image_descriptors, 0, nullptr);
+	vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, effect.layout, 0, 1, &m_compute_draw_image_descriptor_set, 0, nullptr);
 
 	// push PushConstants
 	vkCmdPushConstants(cmd, m_compute_pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(ComputePushConstants), &effect.data);
@@ -1241,7 +1249,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 	*scene_uniform_data = m_scene_data;
 
 	//create a descriptor set that binds that buffer and update it
-	VkDescriptorSet global_descriptor_set = get_current_frame().frame_descriptors.allocate(m_device, m_gpu_scene_data_descriptor_layout);
+	VkDescriptorSet global_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_layout);
 
 	DescriptorWriter writer;
 	writer.add_buffer_write(0, gpu_scene_data_buffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
