@@ -78,6 +78,8 @@ void VulkanRenderer::cleanup()
 			m_frames[i].deletion_queue.flush();
 		}
 
+		m_metal_rough_material.clear_resources(m_device);
+
 		//flush the global deletion queue
 		m_main_deletion_queue.flush();
 
@@ -490,8 +492,9 @@ void VulkanRenderer::init_descriptors()
 		m_frames[i].frame_descriptors = DescriptorAllocatorGrowable{};
 		m_frames[i].frame_descriptors.init(m_device, 1000, frame_sizes);
 
-		m_main_deletion_queue.push_function([&, i]() {
-			m_frames[i].frame_descriptors.destroy_pools(m_device);
+		m_main_deletion_queue.push_function([&, i]()
+			{
+				m_frames[i].frame_descriptors.destroy_pools(m_device);
 			});
 	}
 
@@ -500,6 +503,11 @@ void VulkanRenderer::init_descriptors()
 		DescriptorLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
 		m_gpu_scene_data_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
+
+		m_main_deletion_queue.push_function([&]()
+			{
+				vkDestroyDescriptorSetLayout(m_device, m_gpu_scene_data_descriptor_layout, nullptr);
+			});
 	}
 
 	//make the descriptor set layout for our textured mesh draw
@@ -507,6 +515,11 @@ void VulkanRenderer::init_descriptors()
 		DescriptorLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
 		m_single_image_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+		m_main_deletion_queue.push_function([&]()
+			{
+				vkDestroyDescriptorSetLayout(m_device, m_single_image_descriptor_layout, nullptr);
+			});
 	}
 }
 
