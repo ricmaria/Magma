@@ -6,6 +6,8 @@ DONE - implement proper loading of gltf meshes with a component
 
 DONE - refactoring: convert all the class _members to m_members
 
+- go through all the rendering code and refactor along the way
+- continue the implementation of the GLTF loader until it loads Ponza decently
 - implement basic litghing where a light is an EC component
 - refactoring: put everything under a namespace
 
