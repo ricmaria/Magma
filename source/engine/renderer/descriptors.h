@@ -2,15 +2,15 @@
 
 #include "types.h"
 
-class DescriptorLayoutBuilder
+class DescriptorSetLayoutBuilder
 {
 public:
 	void add_binding(uint32_t binding, VkDescriptorType type);
 	void clear();
-	VkDescriptorSetLayout build(VkDevice device, VkShaderStageFlags shader_stages, void* pNext = nullptr, VkDescriptorSetLayoutCreateFlags flags = 0);
+	VkDescriptorSetLayout build(VkDevice device, VkShaderStageFlags shader_stages, void* next = nullptr, VkDescriptorSetLayoutCreateFlags flags = 0);
 
 private:
-	std::vector<VkDescriptorSetLayoutBinding> _bindings;
+	std::vector<VkDescriptorSetLayoutBinding> m_bindings;
 };
 
 class DescriptorAllocator

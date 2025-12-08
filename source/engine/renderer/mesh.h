@@ -22,5 +22,5 @@ struct MeshNode : public Node
 {
 	std::shared_ptr<MeshAsset> mesh;
 
-	virtual void add_to_render_context(const glm::mat4& top_matrix, RenderContext& ctx) override;
+	virtual void add_to_render_context(const glm::mat4& top_matrix, RenderContext& context) override;
 };

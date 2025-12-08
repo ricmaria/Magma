@@ -456,13 +456,13 @@ void VulkanRenderer::init_descriptors()
 
 	//make the descriptor set layout for our compute draw
 	{
-		DescriptorLayoutBuilder builder;
+		DescriptorSetLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-		m_compute_draw_image_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
+		m_compute_draw_image_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
 	}
 
 	//allocate a descriptor set for our draw image
-	m_compute_draw_image_descriptor_set = m_global_descriptor_allocator.allocate(m_device, m_compute_draw_image_descriptor_layout);
+	m_compute_draw_image_descriptor_set = m_global_descriptor_allocator.allocate(m_device, m_compute_draw_image_descriptor_set_layout);
 
 	VkDescriptorImageInfo image_info{};
 	image_info.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
@@ -485,7 +485,7 @@ void VulkanRenderer::init_descriptors()
 		{
 			m_global_descriptor_allocator.destroy_pools(m_device);
 
-			vkDestroyDescriptorSetLayout(m_device, m_compute_draw_image_descriptor_layout, nullptr);
+			vkDestroyDescriptorSetLayout(m_device, m_compute_draw_image_descriptor_set_layout, nullptr);
 		});
 
 		// create the descriptor allocators of the frames
@@ -512,26 +512,26 @@ void VulkanRenderer::init_descriptors()
 		//create the descriptor set layout for the GPU scene data
 	
 	{
-		DescriptorLayoutBuilder builder;
+		DescriptorSetLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-		m_gpu_scene_data_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
+		m_gpu_scene_data_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_main_deletion_queue.push_function([&]()
 			{
-				vkDestroyDescriptorSetLayout(m_device, m_gpu_scene_data_descriptor_layout, nullptr);
+				vkDestroyDescriptorSetLayout(m_device, m_gpu_scene_data_descriptor_set_layout, nullptr);
 			});
 	}
 
 		//create the descriptor set layout for the textured mesh draw
 	
 	{
-		DescriptorLayoutBuilder builder;
+		DescriptorSetLayoutBuilder builder;
 		builder.add_binding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-		m_single_image_descriptor_layout = builder.build(m_device, VK_SHADER_STAGE_FRAGMENT_BIT);
+		m_single_image_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_main_deletion_queue.push_function([&]()
 			{
-				vkDestroyDescriptorSetLayout(m_device, m_single_image_descriptor_layout, nullptr);
+				vkDestroyDescriptorSetLayout(m_device, m_single_image_descriptor_set_layout, nullptr);
 			});
 	}
 }
@@ -541,7 +541,7 @@ void VulkanRenderer::init_pipelines()
 	// compute pipelines
 	init_background_pipelines();
 
-	m_metal_rough_material.build_pipelines(m_device, m_gpu_scene_data_descriptor_layout, m_draw_image.image_format, m_depth_image.image_format);
+	m_metal_rough_material.build_pipelines(m_device, m_gpu_scene_data_descriptor_set_layout, m_draw_image.image_format, m_depth_image.image_format);
 }
 
 void VulkanRenderer::init_background_pipelines()
@@ -551,7 +551,7 @@ void VulkanRenderer::init_background_pipelines()
 	VkPipelineLayoutCreateInfo compute_pipeline_layout_info{};
 	compute_pipeline_layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 	compute_pipeline_layout_info.pNext = nullptr;
-	compute_pipeline_layout_info.pSetLayouts = &m_compute_draw_image_descriptor_layout;
+	compute_pipeline_layout_info.pSetLayouts = &m_compute_draw_image_descriptor_set_layout;
 	compute_pipeline_layout_info.setLayoutCount = 1;
 
 	VkPushConstantRange push_constant_range{};
@@ -640,7 +640,7 @@ void VulkanRenderer::init_background_pipelines()
 
 void VulkanRenderer::init_default_assets()
 {
-		// textures
+		// default textures
 
 	//3 default textures, white, grey, black. 1 pixel each
 	uint32_t white = glm::packUnorm4x8(glm::vec4(1, 1, 1, 1));
@@ -686,7 +686,7 @@ void VulkanRenderer::init_default_assets()
 		destroy_image(m_error_checkerboard_image);
 		});
 
-		// material
+		// default material
 
 	MetallicRoughnessMaterial::MaterialResources material_resources;
 	//default the material textures
@@ -696,21 +696,21 @@ void VulkanRenderer::init_default_assets()
 	material_resources.metal_rough_sampler = m_default_sampler_linear;
 
 	//set the uniform buffer for the material data
-	AllocatedBuffer material_constants = create_buffer(sizeof(MetallicRoughnessMaterial::MaterialConstants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+	AllocatedBuffer material_constants_buffer = create_buffer(sizeof(MetallicRoughnessMaterial::MaterialConstants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
 
 	//write the buffer
-	MetallicRoughnessMaterial::MaterialConstants* scene_uniform_data = (MetallicRoughnessMaterial::MaterialConstants*)material_constants.allocation->GetMappedData();
+	MetallicRoughnessMaterial::MaterialConstants* scene_uniform_data = (MetallicRoughnessMaterial::MaterialConstants*)material_constants_buffer.allocation->GetMappedData();
 	scene_uniform_data->color_factors = glm::vec4{ 1, 1, 1, 1 };
 	scene_uniform_data->metal_rough_factors = glm::vec4{ 1, 0.5, 0, 0 };
 
-	material_resources.data_buffer = material_constants.buffer;
+	material_resources.data_buffer = material_constants_buffer.buffer;
 	material_resources.data_buffer_offset = 0;
 
 	m_default_material_instance = m_metal_rough_material.write_material(m_device, MaterialPassType::MainColor, material_resources, m_global_descriptor_allocator);
 
 	m_main_deletion_queue.push_function([=, this]()
 		{
-			destroy_buffer(material_constants);
+			destroy_buffer(material_constants_buffer);
 		});
 
 		// gizmo
@@ -1248,7 +1248,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 	*scene_uniform_data = m_scene_data;
 
 	//create a descriptor set that binds that buffer and update it
-	VkDescriptorSet global_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_layout);
+	VkDescriptorSet global_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_set_layout);
 
 	DescriptorWriter writer;
 	writer.add_buffer_write(0, gpu_scene_data_buffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);

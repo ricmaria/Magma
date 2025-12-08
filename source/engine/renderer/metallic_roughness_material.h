@@ -25,7 +25,7 @@ public:
 		uint32_t data_buffer_offset;
 	};
 
-	void build_pipelines(VkDevice device, VkDescriptorSetLayout gpuScene_data_descriptor_layout, VkFormat draw_image_format, VkFormat depth_image_format);
+	void build_pipelines(VkDevice device, VkDescriptorSetLayout gpuScene_data_descriptor_set_layout, VkFormat draw_image_format, VkFormat depth_image_format);
 	void clear_resources(VkDevice device);
 
 	MaterialInstance write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocator& descriptor_allocator);

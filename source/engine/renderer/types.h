@@ -133,21 +133,21 @@ struct Node : public IRenderable
 	glm::mat4 local_transform;
 	glm::mat4 world_transform;
 
-	void refresh_transform(const glm::mat4& parentMatrix)
+	void refresh_transform(const glm::mat4& parent_matrix)
 	{
-		world_transform = parentMatrix * local_transform;
+		world_transform = parent_matrix * local_transform;
 		for (auto& child : children)
 		{
 			child->refresh_transform(world_transform);
 		}
 	}
 
-	virtual void add_to_render_context(const glm::mat4& topMatrix, RenderContext& ctx)
+	virtual void add_to_render_context(const glm::mat4& top_matrix, RenderContext& context)
 	{
 		// draw children
 		for (auto& child : children)
 		{
-			child->add_to_render_context(topMatrix, ctx);
+			child->add_to_render_context(top_matrix, context);
 		}
 	}
 };

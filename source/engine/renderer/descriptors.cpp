@@ -1,23 +1,23 @@
 ﻿#include "descriptors.h"
 
-void DescriptorLayoutBuilder::add_binding(uint32_t binding, VkDescriptorType type)
+void DescriptorSetLayoutBuilder::add_binding(uint32_t binding, VkDescriptorType type)
 {
 	VkDescriptorSetLayoutBinding newBinding{};
 	newBinding.binding = binding;
 	newBinding.descriptorCount = 1;
 	newBinding.descriptorType = type;
 
-	_bindings.push_back(newBinding);
+	m_bindings.push_back(newBinding);
 }
 
-void DescriptorLayoutBuilder::clear()
+void DescriptorSetLayoutBuilder::clear()
 {
-	_bindings.clear();
+	m_bindings.clear();
 }
 
-VkDescriptorSetLayout DescriptorLayoutBuilder::build(VkDevice device, VkShaderStageFlags shader_stages, void* pNext, VkDescriptorSetLayoutCreateFlags flags)
+VkDescriptorSetLayout DescriptorSetLayoutBuilder::build(VkDevice device, VkShaderStageFlags shader_stages, void* next, VkDescriptorSetLayoutCreateFlags flags)
 {
-	std::vector<VkDescriptorSetLayoutBinding> local_bindings = _bindings;
+	std::vector<VkDescriptorSetLayoutBinding> local_bindings = m_bindings;
 
 	for (auto& binding : local_bindings)
 	{
@@ -25,7 +25,7 @@ VkDescriptorSetLayout DescriptorLayoutBuilder::build(VkDevice device, VkShaderSt
 	}
 
 	VkDescriptorSetLayoutCreateInfo info = { .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO };
-	info.pNext = pNext;
+	info.pNext = next;
 
 	info.pBindings = local_bindings.data();
 	info.bindingCount = (uint32_t)local_bindings.size();

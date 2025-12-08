@@ -3,7 +3,7 @@
 #include "pipelines.h"
 
 
-void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSetLayout gpu_scene_data_descriptor_layout, VkFormat draw_image_format, VkFormat depth_image_format)
+void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSetLayout gpu_scene_data_descriptor_set_layout, VkFormat draw_image_format, VkFormat depth_image_format)
 {
 	VkShaderModule mesh_vertex_shader;
 	if (!vkutil::load_shader_module("../shaders/mesh.vert.spv", device, &mesh_vertex_shader))
@@ -22,14 +22,14 @@ void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSet
 	matrix_range.size = sizeof(GpuDrawPushConstants);
 	matrix_range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
 
-	DescriptorLayoutBuilder layout_builder;
+	DescriptorSetLayoutBuilder layout_builder;
 	layout_builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
 	layout_builder.add_binding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
 	layout_builder.add_binding(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
 
 	m_material_layout = layout_builder.build(device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
 
-	VkDescriptorSetLayout layouts[] = { gpu_scene_data_descriptor_layout, m_material_layout };
+	VkDescriptorSetLayout layouts[] = { gpu_scene_data_descriptor_set_layout, m_material_layout };
 
 	VkPipelineLayoutCreateInfo mesh_layout_info = vkinit::pipeline_layout_create_info();
 	mesh_layout_info.setLayoutCount = 2;
@@ -37,11 +37,11 @@ void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSet
 	mesh_layout_info.pPushConstantRanges = &matrix_range;
 	mesh_layout_info.pushConstantRangeCount = 1;
 
-	VkPipelineLayout new_layout;
-	VK_CHECK(vkCreatePipelineLayout(device, &mesh_layout_info, nullptr, &new_layout));
+	VkPipelineLayout mesh_layout;
+	VK_CHECK(vkCreatePipelineLayout(device, &mesh_layout_info, nullptr, &mesh_layout));
 
-	m_opaque_pipeline.layout = new_layout;
-	m_transparent_pipeline.layout = new_layout;
+	m_opaque_pipeline.layout = mesh_layout;
+	m_transparent_pipeline.layout = mesh_layout;
 
 	// build the stage-create-info for both vertex and fragment stages. This lets
 	// the pipeline know the shader modules per stage
@@ -59,7 +59,7 @@ void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSet
 	pipeline_builder.set_depth_format(depth_image_format);
 
 	// use the triangle layout we created
-	pipeline_builder.set_pipeline_layout(new_layout);
+	pipeline_builder.set_pipeline_layout(mesh_layout);
 
 	// finally build the pipeline
 	m_opaque_pipeline.pipeline = pipeline_builder.build_pipeline(device);

@@ -209,12 +209,12 @@ private:
 	DescriptorAllocator m_global_descriptor_allocator;
 
 	VkDescriptorSet m_compute_draw_image_descriptor_set;
-	VkDescriptorSetLayout m_compute_draw_image_descriptor_layout;
+	VkDescriptorSetLayout m_compute_draw_image_descriptor_set_layout;
 
 	GPUSceneData m_scene_data;
-	VkDescriptorSetLayout m_gpu_scene_data_descriptor_layout;
+	VkDescriptorSetLayout m_gpu_scene_data_descriptor_set_layout;
 
-	VkDescriptorSetLayout m_single_image_descriptor_layout;
+	VkDescriptorSetLayout m_single_image_descriptor_set_layout;
 
 	VkPipeline m_compute_pipeline;
 	VkPipelineLayout m_compute_pipeline_layout ;

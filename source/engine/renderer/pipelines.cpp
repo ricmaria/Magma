@@ -122,7 +122,7 @@ VkPipeline PipelineBuilder::build_pipeline(VkDevice device)
 
 	pipeline_info.pDynamicState = &dynamic_info;
 
-	// its easy to error out on create graphics pipeline, so we handle it a bit
+	// it's easy to error out on create graphics pipeline, so we handle it a bit
 	// better than the common VK_CHECK case
 	VkPipeline new_pipeline;
 	if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &new_pipeline) != VK_SUCCESS)
