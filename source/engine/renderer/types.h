@@ -100,10 +100,10 @@ struct Bounds
 struct GpuRenderObject
 {
 	uint32_t index_count;
-	uint32_t first_index;
+	uint32_t start_index;
 	VkBuffer index_buffer;
 
-	MaterialInstance* material;
+	MaterialInstance* material_instance;
 	Bounds bounds;
 	glm::mat4 transform;
 	VkDeviceAddress vertex_buffer_address;

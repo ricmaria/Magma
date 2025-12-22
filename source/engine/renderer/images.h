@@ -8,5 +8,5 @@ namespace vkutil
 
 	void copy_image_to_image(VkCommandBuffer cmd, VkImage source, VkImage destination, VkExtent2D src_size, VkExtent2D dst_size);
 
-	void generate_mipmaps(VkCommandBuffer cmd, VkImage image, VkExtent2D image_size);
+	void generate_mipmaps(VkCommandBuffer cmd, VkImage image, VkExtent2D image_size, VkImageLayout current_layout, VkImageLayout new_layout);
 }

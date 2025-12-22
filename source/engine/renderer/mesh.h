@@ -5,7 +5,7 @@
 struct GeoSurface
 {
 	uint32_t start_index;
-	uint32_t count;
+	uint32_t index_count;
 	Bounds bounds;
 	std::shared_ptr<MaterialInstance> material_instance;
 };
@@ -14,8 +14,8 @@ struct MeshAsset
 {
 	std::string name;
 
-	std::vector<GeoSurface> surfaces;
-	GpuMeshBuffers mesh_buffers;
+	std::vector<GeoSurface> geo_surfaces;
+	GpuMeshBuffers gpu_mesh_buffers;
 };
 
 struct MeshNode : public Node

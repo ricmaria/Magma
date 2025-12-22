@@ -7,7 +7,7 @@ class DescriptorSetLayoutBuilder
 public:
 	void add_binding(uint32_t binding, VkDescriptorType type);
 	void clear();
-	VkDescriptorSetLayout build(VkDevice device, VkShaderStageFlags shader_stages, void* next = nullptr, VkDescriptorSetLayoutCreateFlags flags = 0);
+	VkDescriptorSetLayout build_descriptor_set_layout(VkDevice device, VkShaderStageFlags shader_stages, void* next = nullptr, VkDescriptorSetLayoutCreateFlags flags = 0);
 
 private:
 	std::vector<VkDescriptorSetLayoutBinding> m_bindings;
@@ -41,13 +41,13 @@ private:
 	uint32_t m_total_descriptors_count_per_pool;
 };
 
-class DescriptorWriter
+class DescriptorSetWriter
 {
 public:
 	void add_image_write(int binding, VkImageView image, VkSampler sampler, VkImageLayout layout, VkDescriptorType type);
 	void add_buffer_write(int binding, VkBuffer buffer, size_t size, size_t offset, VkDescriptorType type);
 
-	void write_set(VkDevice device, VkDescriptorSet set);
+	void write_descriptor_set(VkDevice device, VkDescriptorSet set);
 	void clear();
 
 private:

@@ -9,7 +9,7 @@ layout(set = 0, binding = 0) uniform SceneData
 	
 } scene_data;
 
-layout(set = 1, binding = 0) uniform GltfMaterialData
+layout(set = 1, binding = 0) uniform MaterialData
 {   
 	vec4 color_factors;
 	vec4 metal_rough_factors;

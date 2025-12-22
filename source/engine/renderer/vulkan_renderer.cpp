@@ -456,9 +456,9 @@ void VulkanRenderer::init_descriptors()
 
 	//make the descriptor set layout for our compute draw
 	{
-		DescriptorSetLayoutBuilder builder;
-		builder.add_binding(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-		m_compute_draw_image_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
+		DescriptorSetLayoutBuilder descriptor_set_layout_builder;
+		descriptor_set_layout_builder.add_binding(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+		m_compute_draw_image_descriptor_set_layout = descriptor_set_layout_builder.build_descriptor_set_layout(m_device, VK_SHADER_STAGE_COMPUTE_BIT);
 	}
 
 	//allocate a descriptor set for our draw image
@@ -512,9 +512,9 @@ void VulkanRenderer::init_descriptors()
 		//create the descriptor set layout for the GPU scene data
 	
 	{
-		DescriptorSetLayoutBuilder builder;
-		builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-		m_gpu_scene_data_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
+		DescriptorSetLayoutBuilder descriptor_set_layout_builder;
+		descriptor_set_layout_builder.add_binding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+		m_gpu_scene_data_descriptor_set_layout = descriptor_set_layout_builder.build_descriptor_set_layout(m_device, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_main_deletion_queue.push_function([&]()
 			{
@@ -525,9 +525,9 @@ void VulkanRenderer::init_descriptors()
 		//create the descriptor set layout for the textured mesh draw
 	
 	{
-		DescriptorSetLayoutBuilder builder;
-		builder.add_binding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-		m_single_image_descriptor_set_layout = builder.build(m_device, VK_SHADER_STAGE_FRAGMENT_BIT);
+		DescriptorSetLayoutBuilder descriptor_set_layout_builder;
+		descriptor_set_layout_builder.add_binding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+		m_single_image_descriptor_set_layout = descriptor_set_layout_builder.build_descriptor_set_layout(m_device, VK_SHADER_STAGE_FRAGMENT_BIT);
 
 		m_main_deletion_queue.push_function([&]()
 			{
@@ -706,7 +706,7 @@ void VulkanRenderer::init_default_assets()
 	material_resources.data_buffer = material_constants_buffer.buffer;
 	material_resources.data_buffer_offset = 0;
 
-	m_default_material_instance = m_metal_rough_material.write_material(m_device, MaterialPassType::MainColor, material_resources, m_global_descriptor_allocator);
+	m_default_material_instance = m_metal_rough_material.create_material_instance(m_device, MaterialPassType::MainColor, material_resources, m_global_descriptor_allocator);
 
 	m_main_deletion_queue.push_function([=, this]()
 		{
@@ -721,14 +721,14 @@ void VulkanRenderer::init_default_assets()
 
 	GeoSurface gizmo_geo_surface;
 	gizmo_geo_surface.start_index = 0;
-	gizmo_geo_surface.count = gizmo_indices.size();
+	gizmo_geo_surface.index_count = gizmo_indices.size();
 	gizmo_geo_surface.bounds = Geometry::compute_bounds(gizmo_vertices);
 	gizmo_geo_surface.material_instance = std::make_shared<MaterialInstance>(m_default_material_instance);
 
 	std::shared_ptr<MeshAsset> gizmo_mesh_asset = std::make_shared<MeshAsset>();
 	gizmo_mesh_asset->name = "gizmo";
-	gizmo_mesh_asset->surfaces.push_back(gizmo_geo_surface);
-	gizmo_mesh_asset->mesh_buffers = upload_mesh(gizmo_indices, gizmo_vertices);
+	gizmo_mesh_asset->geo_surfaces.push_back(gizmo_geo_surface);
+	gizmo_mesh_asset->gpu_mesh_buffers = upload_mesh(gizmo_indices, gizmo_vertices);
 	
 	std::shared_ptr<MeshNode> gizmo_node = std::make_shared<MeshNode>();
 	gizmo_node->mesh = gizmo_mesh_asset;
@@ -739,8 +739,8 @@ void VulkanRenderer::init_default_assets()
 
 	m_main_deletion_queue.push_function([=]()
 		{
-			destroy_buffer(gizmo_mesh_asset->mesh_buffers.index_buffer);
-			destroy_buffer(gizmo_mesh_asset->mesh_buffers.vertex_buffer);
+			destroy_buffer(gizmo_mesh_asset->gpu_mesh_buffers.index_buffer);
+			destroy_buffer(gizmo_mesh_asset->gpu_mesh_buffers.vertex_buffer);
 		});
 }
 
@@ -949,7 +949,12 @@ AllocatedImage VulkanRenderer::create_image(void* data, VkExtent3D size, VkForma
 
 			if (mipmapped)
 			{
-				vkutil::generate_mipmaps(cmd, new_image.image, VkExtent2D{ new_image.image_extent.width,new_image.image_extent.height });
+				vkutil::generate_mipmaps(
+					cmd,
+					new_image.image,
+					VkExtent2D{ new_image.image_extent.width,new_image.image_extent.height },
+					VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+					VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL );
 			}
 			else
 			{
@@ -1043,7 +1048,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 
 	auto build_material_func = [this](VkDevice device, MaterialPassType pass, const MetallicRoughnessMaterial::MaterialResources& resources, DescriptorAllocator& descriptor_allocator)
 		{
-			return m_metal_rough_material.write_material(device, pass, resources, descriptor_allocator);
+			return m_metal_rough_material.create_material_instance(device, pass, resources, descriptor_allocator);
 		};
 
 	auto upload_mesh_func = [this](std::span<uint32_t> indices, std::span<Vertex> vertices)
@@ -1194,13 +1199,13 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 		{
 			const GpuRenderObject& A = m_main_render_context.opaque_surfaces[iA];
 			const GpuRenderObject& B = m_main_render_context.opaque_surfaces[iB];
-			if (A.material == B.material)
+			if (A.material_instance == B.material_instance)
 			{
 				return A.index_buffer < B.index_buffer;
 			}
 			else
 			{
-				return A.material < B.material;
+				return A.material_instance < B.material_instance;
 			}
 		});
 
@@ -1250,9 +1255,9 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 	//create a descriptor set that binds that buffer and update it
 	VkDescriptorSet global_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_set_layout);
 
-	DescriptorWriter writer;
+	DescriptorSetWriter writer;
 	writer.add_buffer_write(0, gpu_scene_data_buffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-	writer.write_set(m_device, global_descriptor_set);
+	writer.write_descriptor_set(m_device, global_descriptor_set);
 
 	// begin rendering
 
@@ -1274,15 +1279,15 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	auto draw = [&](const GpuRenderObject& r)
 		{
-			if (r.material != last_material)
+			if (r.material_instance != last_material)
 			{
-				last_material = r.material;
+				last_material = r.material_instance;
 				//rebind pipeline and descriptors if the material changed
-				if (r.material->pipeline != last_pipeline)
+				if (r.material_instance->pipeline != last_pipeline)
 				{
-					last_pipeline = r.material->pipeline;
-					vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material->pipeline->pipeline);
-					vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material->pipeline->layout, 0, 1, &global_descriptor_set, 0, nullptr);
+					last_pipeline = r.material_instance->pipeline;
+					vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->pipeline);
+					vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->layout, 0, 1, &global_descriptor_set, 0, nullptr);
 
 					VkViewport viewport = {};
 					viewport.x = 0;
@@ -1303,7 +1308,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 					vkCmdSetScissor(cmd, 0, 1, &scissor);
 				}
 
-				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material->pipeline->layout, 1, 1, &r.material->descriptor_set, 0, nullptr);
+				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->layout, 1, 1, &r.material_instance->descriptor_set, 0, nullptr);
 			}
 
 			//rebind index buffer if needed
@@ -1318,9 +1323,9 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 			push_constants.world = r.transform;
 			push_constants.vertex_buffer = r.vertex_buffer_address;
 
-			vkCmdPushConstants(cmd, r.material->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
+			vkCmdPushConstants(cmd, r.material_instance->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
 
-			vkCmdDrawIndexed(cmd, r.index_count, 1, r.first_index, 0, 0);
+			vkCmdDrawIndexed(cmd, r.index_count, 1, r.start_index, 0, 0);
 
 			//stats
 			m_stats.drawcall_count++;

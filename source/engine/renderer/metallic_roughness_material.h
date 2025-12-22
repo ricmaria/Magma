@@ -25,16 +25,16 @@ public:
 		uint32_t data_buffer_offset;
 	};
 
-	void build_pipelines(VkDevice device, VkDescriptorSetLayout gpuScene_data_descriptor_set_layout, VkFormat draw_image_format, VkFormat depth_image_format);
+	void build_pipelines(VkDevice device, VkDescriptorSetLayout gpu_scene_data_descriptor_set_layout, VkFormat draw_image_format, VkFormat depth_image_format);
 	void clear_resources(VkDevice device);
 
-	MaterialInstance write_material(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocator& descriptor_allocator);
+	MaterialInstance create_material_instance(VkDevice device, MaterialPassType pass, const MaterialResources& resources, DescriptorAllocator& descriptor_allocator);
 
 private:
 	MaterialPipeline m_opaque_pipeline;
 	MaterialPipeline m_transparent_pipeline;
 
-	VkDescriptorSetLayout m_material_layout;
+	VkDescriptorSetLayout m_descriptor_set_layout;
 
-	DescriptorWriter m_writer;
+	DescriptorSetWriter m_descriptor_set_writer;
 };

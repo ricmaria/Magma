@@ -268,7 +268,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 		{
 			GeoSurface new_surface;
 			new_surface.start_index = (uint32_t)indices.size();
-			new_surface.count = (uint32_t)gltf.accessors[p.indicesAccessor.value()].count;
+			new_surface.index_count = (uint32_t)gltf.accessors[p.indicesAccessor.value()].count;
 
 			size_t initial_vtx = vertices.size();
 
@@ -356,10 +356,10 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 			new_surface.bounds.extents = (max_pos - min_pos) / 2.f;
 			new_surface.bounds.sphere_radius = glm::length(new_surface.bounds.extents);
 
-			new_mesh->surfaces.push_back(new_surface);
+			new_mesh->geo_surfaces.push_back(new_surface);
 		}
 
-		new_mesh->mesh_buffers = upload_mesh(indices, vertices);
+		new_mesh->gpu_mesh_buffers = upload_mesh(indices, vertices);
 	}
 
 	// load all nodes and their meshes
@@ -475,7 +475,7 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> GltfMeshLoader::load_gltf
 		{
 			GeoSurface new_surface;
 			new_surface.start_index = (uint32_t)indices.size();
-			new_surface.count = (uint32_t)gltf.accessors[p.indicesAccessor.value()].count;
+			new_surface.index_count = (uint32_t)gltf.accessors[p.indicesAccessor.value()].count;
 
 			size_t initial_vtx = vertices.size();
 
@@ -539,7 +539,7 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> GltfMeshLoader::load_gltf
 						vertices[initial_vtx + index].color = v;
 					});
 			}
-			new_mesh.surfaces.push_back(new_surface);
+			new_mesh.geo_surfaces.push_back(new_surface);
 		}
 
 		// display the vertex normals
@@ -551,7 +551,7 @@ std::optional<std::vector<std::shared_ptr<MeshAsset>>> GltfMeshLoader::load_gltf
 				vtx.color = glm::vec4(vtx.normal, 1.f);
 			}
 		}
-		new_mesh.mesh_buffers = upload_mesh(indices, vertices);
+		new_mesh.gpu_mesh_buffers = upload_mesh(indices, vertices);
 
 		meshes.emplace_back(std::make_shared<MeshAsset>(std::move(new_mesh)));
 	}

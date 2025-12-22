@@ -15,7 +15,7 @@ void DescriptorSetLayoutBuilder::clear()
 	m_bindings.clear();
 }
 
-VkDescriptorSetLayout DescriptorSetLayoutBuilder::build(VkDevice device, VkShaderStageFlags shader_stages, void* next, VkDescriptorSetLayoutCreateFlags flags)
+VkDescriptorSetLayout DescriptorSetLayoutBuilder::build_descriptor_set_layout(VkDevice device, VkShaderStageFlags shader_stages, void* next, VkDescriptorSetLayoutCreateFlags flags)
 {
 	std::vector<VkDescriptorSetLayoutBinding> local_bindings = m_bindings;
 
@@ -31,10 +31,10 @@ VkDescriptorSetLayout DescriptorSetLayoutBuilder::build(VkDevice device, VkShade
 	info.bindingCount = (uint32_t)local_bindings.size();
 	info.flags = flags;
 
-	VkDescriptorSetLayout set_layout;
-	VK_CHECK(vkCreateDescriptorSetLayout(device, &info, nullptr, &set_layout));
+	VkDescriptorSetLayout descriptor_set_layout;
+	VK_CHECK(vkCreateDescriptorSetLayout(device, &info, nullptr, &descriptor_set_layout));
 
-	return set_layout;
+	return descriptor_set_layout;
 }
 
 VkDescriptorPool DescriptorAllocator::get_pool(VkDevice device)
@@ -171,7 +171,7 @@ VkDescriptorSet DescriptorAllocator::allocate(VkDevice device, VkDescriptorSetLa
 	return descriptor_set;
 }
 
-void DescriptorWriter::add_buffer_write(int binding, VkBuffer buffer, size_t size, size_t offset, VkDescriptorType type)
+void DescriptorSetWriter::add_buffer_write(int binding, VkBuffer buffer, size_t size, size_t offset, VkDescriptorType type)
 {
 	VkDescriptorBufferInfo& info = m_buffer_infos.emplace_back(VkDescriptorBufferInfo{
 		.buffer = buffer,
@@ -190,7 +190,7 @@ void DescriptorWriter::add_buffer_write(int binding, VkBuffer buffer, size_t siz
 	m_writes.push_back(write);
 }
 
-void DescriptorWriter::add_image_write(int binding, VkImageView image, VkSampler sampler, VkImageLayout layout, VkDescriptorType type)
+void DescriptorSetWriter::add_image_write(int binding, VkImageView image, VkSampler sampler, VkImageLayout layout, VkDescriptorType type)
 {
 	VkDescriptorImageInfo& info = m_image_infos.emplace_back(VkDescriptorImageInfo{
 		.sampler = sampler,
@@ -209,18 +209,18 @@ void DescriptorWriter::add_image_write(int binding, VkImageView image, VkSampler
 	m_writes.push_back(write);
 }
 
-void DescriptorWriter::clear()
+void DescriptorSetWriter::clear()
 {
 	m_writes.clear();
 	m_image_infos.clear();
 	m_buffer_infos.clear();
 }
 
-void DescriptorWriter::write_set(VkDevice device, VkDescriptorSet set)
+void DescriptorSetWriter::write_descriptor_set(VkDevice device, VkDescriptorSet descriptor_set)
 {
 	for (VkWriteDescriptorSet& write : m_writes)
 	{
-		write.dstSet = set;
+		write.dstSet = descriptor_set;
 	}
 
 	vkUpdateDescriptorSets(device, (uint32_t)m_writes.size(), m_writes.data(), 0, nullptr);

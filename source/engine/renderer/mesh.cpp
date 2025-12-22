@@ -1,30 +1,30 @@
 ﻿#include "mesh.h"
 
-void MeshNode::add_to_render_context(const glm::mat4& topMatrix, RenderContext& ctx)
+void MeshNode::add_to_render_context(const glm::mat4& top_matrix, RenderContext& context)
 {
-	glm::mat4 nodeMatrix = topMatrix * world_transform;
+	glm::mat4 node_matrix = top_matrix * world_transform;
 
-	for (auto& surface : mesh->surfaces)
+	for (auto& geo_surface : mesh->geo_surfaces)
 	{
-		GpuRenderObject def;
-		def.index_count = surface.count;
-		def.first_index = surface.start_index;
-		def.index_buffer = mesh->mesh_buffers.index_buffer.buffer;
-		def.material = surface.material_instance.get();
-		def.bounds = surface.bounds;
-		def.transform = nodeMatrix;
-		def.vertex_buffer_address = mesh->mesh_buffers.vertex_buffer_address;
+		GpuRenderObject gpu_render_object;
+		gpu_render_object.index_count = geo_surface.index_count;
+		gpu_render_object.start_index = geo_surface.start_index;
+		gpu_render_object.index_buffer = mesh->gpu_mesh_buffers.index_buffer.buffer;
+		gpu_render_object.material_instance = geo_surface.material_instance.get();
+		gpu_render_object.bounds = geo_surface.bounds;
+		gpu_render_object.transform = node_matrix;
+		gpu_render_object.vertex_buffer_address = mesh->gpu_mesh_buffers.vertex_buffer_address;
 
-		if (surface.material_instance->pass_type == MaterialPassType::Transparent)
+		if (geo_surface.material_instance->pass_type == MaterialPassType::Transparent)
 		{
-			ctx.transparent_surfaces.push_back(def);
+			context.transparent_surfaces.push_back(gpu_render_object);
 		}
 		else
 		{
-			ctx.opaque_surfaces.push_back(def);
+			context.opaque_surfaces.push_back(gpu_render_object);
 		}
 	}
 
 	// recurse down
-	Node::add_to_render_context(topMatrix, ctx);
+	Node::add_to_render_context(top_matrix, context);
 }
