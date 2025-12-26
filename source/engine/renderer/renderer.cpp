@@ -52,7 +52,7 @@ void Renderer::remove_render_object(RenderObjectId id)
 	m_vulkan_renderer.remove_render_object(id);
 }
 
-void Renderer::update_render_object(RenderObjectId id, const Transform& transform)
+void Renderer::update_render_object_transform(RenderObjectId id, const Transform& transform)
 {
-	m_vulkan_renderer.update_render_object(id, transform);
+	m_vulkan_renderer.update_render_object_transform(id, transform);
 }

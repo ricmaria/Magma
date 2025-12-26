@@ -25,6 +25,6 @@ void MeshNode::add_to_render_context(const glm::mat4& top_matrix, RenderContext&
 		}
 	}
 
-	// recurse down
+	// this will recurse down on the children
 	Node::add_to_render_context(top_matrix, context);
 }

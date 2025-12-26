@@ -44,7 +44,7 @@ public:
 
 	void remove_render_object(RenderObjectId id);
 	
-	void update_render_object(RenderObjectId id, const Transform& transform);
+	void update_render_object_transform(RenderObjectId id, const Transform& transform);
 
 private:
 	class DeletionQueue
@@ -149,7 +149,7 @@ private:
 	AllocatedImage create_image(void* data, VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped = false);
 	void destroy_image(const AllocatedImage& image);
 
-	GpuMeshBuffers upload_mesh(std::span<uint32_t> indices, std::span<Vertex> vertices);
+	GpuMeshBuffers create_gpu_mesh(std::span<uint32_t> indices, std::span<Vertex> vertices);
 
 	std::optional<std::shared_ptr<GltfMesh>> load_gltf_mesh(std::string_view gltf_file_path);
 

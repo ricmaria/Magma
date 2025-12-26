@@ -28,7 +28,7 @@ public:
 	RenderObjectId add_gltf_mesh_render_object(const std::string& gltf_file_path, const Transform& transform);
 
 	void remove_render_object(RenderObjectId id);
-	void update_render_object(RenderObjectId id, const Transform& transform);
+	void update_render_object_transform(RenderObjectId id, const Transform& transform);
 
 private:
 	VulkanRenderer m_vulkan_renderer;

@@ -142,7 +142,7 @@ struct Node : public IRenderable
 		}
 	}
 
-	virtual void add_to_render_context(const glm::mat4& top_matrix, RenderContext& context)
+	void add_to_render_context(const glm::mat4& top_matrix, RenderContext& context) override
 	{
 		// draw children
 		for (auto& child : children)

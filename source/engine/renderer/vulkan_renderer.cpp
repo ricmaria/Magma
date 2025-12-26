@@ -16,6 +16,8 @@
 #include <chrono>
 #include <thread>
 
+#include<core/stop_Watch.h>
+
 //bootstrap library
 #include "VkBootstrap.h"
 
@@ -101,7 +103,7 @@ void VulkanRenderer::process_sdl_event(const SDL_Event* sdl_event)
 
 void VulkanRenderer::draw()
 {
-	auto start = std::chrono::system_clock::now();
+	StopWatch stop_watch(true);
 
 	if (m_resize_requested)
 	{
@@ -114,12 +116,7 @@ void VulkanRenderer::draw()
 
 	draw_scene();
 
-	//get clock again, compare with start clock
-	auto end = std::chrono::system_clock::now();
-
-	//convert to microseconds (integer), and then come back to miliseconds
-	auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-	m_stats.frametime = elapsed.count() / 1000.f;
+	m_stats.frametime = stop_watch.get_elapsed_time_ms();
 }
 
 void VulkanRenderer::draw_scene()
@@ -728,7 +725,7 @@ void VulkanRenderer::init_default_assets()
 	std::shared_ptr<MeshAsset> gizmo_mesh_asset = std::make_shared<MeshAsset>();
 	gizmo_mesh_asset->name = "gizmo";
 	gizmo_mesh_asset->geo_surfaces.push_back(gizmo_geo_surface);
-	gizmo_mesh_asset->gpu_mesh_buffers = upload_mesh(gizmo_indices, gizmo_vertices);
+	gizmo_mesh_asset->gpu_mesh_buffers = create_gpu_mesh(gizmo_indices, gizmo_vertices);
 	
 	std::shared_ptr<MeshNode> gizmo_node = std::make_shared<MeshNode>();
 	gizmo_node->mesh = gizmo_mesh_asset;
@@ -971,7 +968,7 @@ void VulkanRenderer::destroy_image(const AllocatedImage& img)
 	vmaDestroyImage(m_allocator, img.image, img.allocation);
 }
 
-GpuMeshBuffers VulkanRenderer::upload_mesh(std::span<uint32_t> indices, std::span<Vertex> vertices)
+GpuMeshBuffers VulkanRenderer::create_gpu_mesh(std::span<uint32_t> indices, std::span<Vertex> vertices)
 {
 	const size_t vertex_buffer_size = vertices.size() * sizeof(Vertex);
 	const size_t index_buffer_size = indices.size() * sizeof(uint32_t);
@@ -989,9 +986,9 @@ GpuMeshBuffers VulkanRenderer::upload_mesh(std::span<uint32_t> indices, std::spa
 	//create index buffer
 	new_surface.index_buffer = create_buffer(index_buffer_size, VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
 
-	AllocatedBuffer staging = create_buffer(vertex_buffer_size + index_buffer_size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+	AllocatedBuffer staging_buffer = create_buffer(vertex_buffer_size + index_buffer_size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
 
-	void* data = staging.allocation->GetMappedData();
+	void* data = staging_buffer.allocation->GetMappedData();
 
 	// copy vertex buffer
 	memcpy(data, vertices.data(), vertex_buffer_size);
@@ -1005,17 +1002,17 @@ GpuMeshBuffers VulkanRenderer::upload_mesh(std::span<uint32_t> indices, std::spa
 			vertex_copy.srcOffset = 0;
 			vertex_copy.size = vertex_buffer_size;
 
-			vkCmdCopyBuffer(cmd, staging.buffer, new_surface.vertex_buffer.buffer, 1, &vertex_copy);
+			vkCmdCopyBuffer(cmd, staging_buffer.buffer, new_surface.vertex_buffer.buffer, 1, &vertex_copy);
 
 			VkBufferCopy index_copy{ 0 };
 			index_copy.dstOffset = 0;
 			index_copy.srcOffset = vertex_buffer_size;
 			index_copy.size = index_buffer_size;
 
-			vkCmdCopyBuffer(cmd, staging.buffer, new_surface.index_buffer.buffer, 1, &index_copy);
+			vkCmdCopyBuffer(cmd, staging_buffer.buffer, new_surface.index_buffer.buffer, 1, &index_copy);
 		});
 
-	destroy_buffer(staging);
+	destroy_buffer(staging_buffer);
 
 	return new_surface;
 }
@@ -1053,7 +1050,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 
 	auto upload_mesh_func = [this](std::span<uint32_t> indices, std::span<Vertex> vertices)
 		{
-			return upload_mesh(indices, vertices);
+			return create_gpu_mesh(indices, vertices);
 		};
 
 	GltfMeshLoader gltf_loader;
@@ -1074,8 +1071,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 
 void VulkanRenderer::add_render_objects_to_context()
 {
-	//begin clock
-	auto start = std::chrono::system_clock::now();
+	StopWatch stop_watch(true);
 
 	m_main_render_context.opaque_surfaces.clear();
 	m_main_render_context.transparent_surfaces.clear();
@@ -1100,11 +1096,7 @@ void VulkanRenderer::add_render_objects_to_context()
 		render_object.second->renderable->add_to_render_context(render_object.second->transform, m_main_render_context);
 	}
 
-	auto end = std::chrono::system_clock::now();
-
-	//convert to microseconds (integer), and then come back to miliseconds
-	auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-	m_stats.scene_update_time = elapsed.count() / 1000.f;
+	m_stats.scene_update_time = stop_watch.get_elapsed_time_ms();
 }
 
 void VulkanRenderer::update_imgui()
@@ -1178,7 +1170,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 	m_stats.triangle_count = 0;
 
 	//begin clock
-	auto start = std::chrono::system_clock::now();
+	StopWatch stop_watch(true);
 
 	// sort opaque surfaces
 
@@ -1346,11 +1338,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	// stats
 
-	auto end = std::chrono::system_clock::now();
-
-	//convert to microseconds (integer), and then come back to milliseconds
-	auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-	m_stats.mesh_draw_time = elapsed.count() / 1000.f;
+	m_stats.mesh_draw_time = stop_watch.get_elapsed_time_ms();
 }
 
 void VulkanRenderer::draw_imgui(VkCommandBuffer cmd, VkImageView targetImageView)
@@ -1476,7 +1464,7 @@ void VulkanRenderer::remove_render_object(RenderObjectId id)
 	}
 }
 
-void VulkanRenderer::update_render_object(RenderObjectId id, const Transform& transform)
+void VulkanRenderer::update_render_object_transform(RenderObjectId id, const Transform& transform)
 {
 	auto it = m_render_object_id_to_render_object.find(id);
 

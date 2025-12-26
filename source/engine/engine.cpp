@@ -25,15 +25,14 @@ void MagmaEngine::init(Features features)
 	m_renderer.init(m_sdl_manager.get_width(), m_sdl_manager.get_height(), m_sdl_manager.get_sdl_window());
 	m_injector.register_one_type(&m_renderer);
 
-	m_time_manager.init();
-	m_injector.register_one_type(&m_time_manager);
+	m_time.start();
 
 	if (m_entity_manager)
 	{
 		m_entity_manager->init(&m_injector);
 	}
 
-	m_last_time_update = m_time_manager.get_elapsed_time();
+	m_last_time_update = m_time.get_elapsed_time_sec();
 }
 
 void MagmaEngine::run()
@@ -53,7 +52,7 @@ void MagmaEngine::process_sdl_event(const SDL_Event* sdl_event)
 
 bool MagmaEngine::update()
 {
-	float elapsed_time = m_time_manager.get_elapsed_time();
+	float elapsed_time = m_time.get_elapsed_time_sec();
 	float delta_time = elapsed_time - m_last_time_update;
 	m_last_time_update = elapsed_time;
 

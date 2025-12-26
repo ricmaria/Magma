@@ -15,7 +15,7 @@ void RenderObjectComponent::update(float delta_time)
 		return;
 	}
 
-	m_renderer->update_render_object(m_render_object_id, m_transform_component->get_transform());
+	m_renderer->update_render_object_transform(m_render_object_id, m_transform_component->get_transform());
 }
 
 bool RenderObjectComponent::is_on_renderer()

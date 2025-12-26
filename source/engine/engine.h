@@ -2,7 +2,7 @@
 
 #include "core/injector.h"
 #include "core/logger.h"
-#include "core/time_manager.h"
+#include "core/stop_watch.h"
 #include "core/magma_sdl_manager.h"
 #include "ec/entity_manager.h"
 #include "renderer/renderer.h"
@@ -23,7 +23,6 @@ public:
 	void cleanup();
 
 	inline Renderer * get_renderer() { return &m_renderer; }
-	inline TimeManager * get_time_manager() { return &m_time_manager; }
 	inline EC::EntityManager* get_ec_entity_manager() { return m_entity_manager.get(); }
 
 private:
@@ -34,7 +33,7 @@ private:
 	InjectorRegister m_injector;
 	SDLManager m_sdl_manager;
 	Renderer m_renderer;
-	TimeManager m_time_manager;
+	StopWatch m_time;
 	Logger m_logger;
 	std::unique_ptr<EC::EntityManager> m_entity_manager;
 
