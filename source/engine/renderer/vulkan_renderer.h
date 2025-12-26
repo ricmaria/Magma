@@ -167,7 +167,7 @@ private:
 
 	void immediate_submit(std::function<void(VkCommandBuffer cmd)>&& function);
 
-	static bool is_visible(const GpuRenderObject& obj, const glm::mat4& viewproj);
+	static bool is_inside_frustum(const GpuRenderObject& object, const glm::mat4& proj_view);
 
 	struct SDL_Window* m_window{ nullptr };
 

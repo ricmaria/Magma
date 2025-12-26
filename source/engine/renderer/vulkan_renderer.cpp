@@ -123,8 +123,7 @@ void VulkanRenderer::draw_scene()
 {
 	// wait on the fence
 
-// wait until the gpu has finished rendering the last frame. Timeout of 1
-// second
+// wait until the gpu has finished rendering the last frame. Timeout of 1 second
 	VK_CHECK(vkWaitForFences(m_device, 1, &get_current_frame().render_fence, true, 1000000000));
 
 	get_current_frame().deletion_queue.flush();
@@ -1076,8 +1075,6 @@ void VulkanRenderer::add_render_objects_to_context()
 	m_main_render_context.opaque_surfaces.clear();
 	m_main_render_context.transparent_surfaces.clear();
 
-	// view matrix formula taken from https://johannesugb.github.io/gpu-programming/setting-up-a-proper-vulkan-projection-matrix/
-
 	glm::mat4 view = glm::inverse(m_camera_transform.get_matrix());
 
 	glm::mat4 projection = Geometry::compute_perspective_projection_for_vulkan(glm::radians(70.f), (float)m_window_extent.width / (float)m_window_extent.height, 0.1f, 10000.f);
@@ -1179,7 +1176,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	for (uint32_t i = 0; i < m_main_render_context.opaque_surfaces.size(); i++)
 	{
-		if (is_visible(m_main_render_context.opaque_surfaces[i], m_scene_data.proj_view))
+		if (is_inside_frustum(m_main_render_context.opaque_surfaces[i], m_scene_data.proj_view))
 		{
 			opaque_draws.push_back(i);
 		}
@@ -1187,17 +1184,17 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	// sort the opaque surfaces by material and mesh
 	std::sort(opaque_draws.begin(), opaque_draws.end(),
-		[&](const auto& iA, const auto& iB)
+		[&](const auto& in_object_a, const auto& in_object_b)
 		{
-			const GpuRenderObject& A = m_main_render_context.opaque_surfaces[iA];
-			const GpuRenderObject& B = m_main_render_context.opaque_surfaces[iB];
-			if (A.material_instance == B.material_instance)
+			const GpuRenderObject& object_a = m_main_render_context.opaque_surfaces[in_object_a];
+			const GpuRenderObject& object_b = m_main_render_context.opaque_surfaces[in_object_b];
+			if (object_a.material_instance == object_b.material_instance)
 			{
-				return A.index_buffer < B.index_buffer;
+				return object_a.index_buffer < object_b.index_buffer;
 			}
 			else
 			{
-				return A.material_instance < B.material_instance;
+				return object_a.material_instance < object_b.material_instance;
 			}
 		});
 
@@ -1208,7 +1205,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	for (uint32_t i = 0; i < m_main_render_context.transparent_surfaces.size(); i++)
 	{
-		if (is_visible(m_main_render_context.transparent_surfaces[i], m_scene_data.proj_view))
+		if (is_inside_frustum(m_main_render_context.transparent_surfaces[i], m_scene_data.proj_view))
 		{
 			transparent_draws.push_back(i);
 		}
@@ -1218,14 +1215,14 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	// sort the transparent surfaces by distance from camera
 	std::sort(transparent_draws.begin(), transparent_draws.end(),
-		[&](const auto& iA, const auto& iB)
+		[&](const auto& in_object_a, const auto& in_object_b)
 		{
-			const GpuRenderObject& A = m_main_render_context.transparent_surfaces[iA];
-			const GpuRenderObject& B = m_main_render_context.transparent_surfaces[iB];
-			float distA = (camera_position - A.bounds.origin).length() - A.bounds.sphere_radius;
-			float distB = (camera_position - B.bounds.origin).length() - B.bounds.sphere_radius;
+			const GpuRenderObject& object_a = m_main_render_context.transparent_surfaces[in_object_a];
+			const GpuRenderObject& object_b = m_main_render_context.transparent_surfaces[in_object_b];
+			float distance_a = (camera_position - object_a.bounds.origin).length() - object_a.bounds.sphere_radius;
+			float distance_b = (camera_position - object_b.bounds.origin).length() - object_b.bounds.sphere_radius;
 
-			return distA < distB;
+			return distance_a < distance_b;
 		});
 
 	// prepare GPU scene data descriptor set
@@ -1241,15 +1238,15 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 		});
 
 	// write the buffer
-	GPUSceneData* scene_uniform_data = (GPUSceneData*)gpu_scene_data_buffer.allocation->GetMappedData();
-	*scene_uniform_data = m_scene_data;
+	GPUSceneData* gpu_scene_uniform_data = (GPUSceneData*)gpu_scene_data_buffer.allocation->GetMappedData();
+	*gpu_scene_uniform_data = m_scene_data;
 
-	//create a descriptor set that binds that buffer and update it
-	VkDescriptorSet global_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_set_layout);
+	//create a descriptor set that binds that buffer and updates it
+	VkDescriptorSet gpu_scene_descriptor_set = get_current_frame().descriptor_allocator.allocate(m_device, m_gpu_scene_data_descriptor_set_layout);
 
-	DescriptorSetWriter writer;
-	writer.add_buffer_write(0, gpu_scene_data_buffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-	writer.write_descriptor_set(m_device, global_descriptor_set);
+	DescriptorSetWriter descriptor_set_writer;
+	descriptor_set_writer.add_buffer_write(0, gpu_scene_data_buffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+	descriptor_set_writer.write_descriptor_set(m_device, gpu_scene_descriptor_set);
 
 	// begin rendering
 
@@ -1269,17 +1266,17 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 	MaterialInstance* last_material = nullptr;
 	VkBuffer last_index_buffer = VK_NULL_HANDLE;
 
-	auto draw = [&](const GpuRenderObject& r)
+	auto draw = [&](const GpuRenderObject& gpu_render_object)
 		{
-			if (r.material_instance != last_material)
+			if (gpu_render_object.material_instance != last_material)
 			{
-				last_material = r.material_instance;
+				last_material = gpu_render_object.material_instance;
 				//rebind pipeline and descriptors if the material changed
-				if (r.material_instance->pipeline != last_pipeline)
+				if (gpu_render_object.material_instance->pipeline != last_pipeline)
 				{
-					last_pipeline = r.material_instance->pipeline;
-					vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->pipeline);
-					vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->layout, 0, 1, &global_descriptor_set, 0, nullptr);
+					last_pipeline = gpu_render_object.material_instance->pipeline;
+					vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, gpu_render_object.material_instance->pipeline->pipeline);
+					vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, gpu_render_object.material_instance->pipeline->layout, 0, 1, &gpu_scene_descriptor_set, 0, nullptr);
 
 					VkViewport viewport = {};
 					viewport.x = 0;
@@ -1300,28 +1297,28 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 					vkCmdSetScissor(cmd, 0, 1, &scissor);
 				}
 
-				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r.material_instance->pipeline->layout, 1, 1, &r.material_instance->descriptor_set, 0, nullptr);
+				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, gpu_render_object.material_instance->pipeline->layout, 1, 1, &gpu_render_object.material_instance->descriptor_set, 0, nullptr);
 			}
 
 			//rebind index buffer if needed
-			if (r.index_buffer != last_index_buffer)
+			if (gpu_render_object.index_buffer != last_index_buffer)
 			{
-				last_index_buffer = r.index_buffer;
-				vkCmdBindIndexBuffer(cmd, r.index_buffer, 0, VK_INDEX_TYPE_UINT32);
+				last_index_buffer = gpu_render_object.index_buffer;
+				vkCmdBindIndexBuffer(cmd, gpu_render_object.index_buffer, 0, VK_INDEX_TYPE_UINT32);
 			}
 
 			// calculate final mesh matrix
 			GpuDrawPushConstants push_constants;
-			push_constants.world = r.transform;
-			push_constants.vertex_buffer = r.vertex_buffer_address;
+			push_constants.world = gpu_render_object.transform;
+			push_constants.vertex_buffer = gpu_render_object.vertex_buffer_address;
 
-			vkCmdPushConstants(cmd, r.material_instance->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
+			vkCmdPushConstants(cmd, gpu_render_object.material_instance->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
 
-			vkCmdDrawIndexed(cmd, r.index_count, 1, r.start_index, 0, 0);
+			vkCmdDrawIndexed(cmd, gpu_render_object.index_count, 1, gpu_render_object.start_index, 0, 0);
 
 			//stats
 			m_stats.drawcall_count++;
-			m_stats.triangle_count += r.index_count / 3;
+			m_stats.triangle_count += gpu_render_object.index_count / 3;
 		};
 
 	for (auto& r : opaque_draws)
@@ -1378,7 +1375,7 @@ void VulkanRenderer::immediate_submit(std::function<void(VkCommandBuffer cmd)>&&
 	VK_CHECK(vkWaitForFences(m_device, 1, &m_immediate_fence, true, 9999999999));
 }
 
-bool VulkanRenderer::is_visible(const GpuRenderObject& obj, const glm::mat4& viewproj)
+bool VulkanRenderer::is_inside_frustum(const GpuRenderObject& object, const glm::mat4& proj_view)
 {
 	std::array<glm::vec3, 8> corners
 	{
@@ -1392,7 +1389,7 @@ bool VulkanRenderer::is_visible(const GpuRenderObject& obj, const glm::mat4& vie
 		glm::vec3 { -1, -1, -1 },
 	};
 
-	glm::mat4 matrix = viewproj * obj.transform;
+	glm::mat4 matrix = proj_view * object.transform;
 
 	glm::vec3 min = { 1.5, 1.5, 1.5 };
 	glm::vec3 max = { -1.5, -1.5, -1.5 };
@@ -1400,7 +1397,7 @@ bool VulkanRenderer::is_visible(const GpuRenderObject& obj, const glm::mat4& vie
 	for (int c = 0; c < 8; c++)
 	{
 		// project each corner into clip space
-		glm::vec4 v = matrix * glm::vec4(obj.bounds.origin + (corners[c] * obj.bounds.extents), 1.f);
+		glm::vec4 v = matrix * glm::vec4(object.bounds.origin + (corners[c] * object.bounds.extents), 1.f);
 
 		// perspective correction
 		v.x = v.x / v.w;

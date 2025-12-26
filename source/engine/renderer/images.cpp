@@ -19,14 +19,14 @@ void vkutil::transition_image(VkCommandBuffer cmd, VkImage image, VkImageLayout 
 	image_barrier.subresourceRange = vkinit::image_subresource_range(aspect_mask);
 	image_barrier.image = image;
 
-	VkDependencyInfo dep_info{};
-	dep_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-	dep_info.pNext = nullptr;
+	VkDependencyInfo dependency_info{};
+	dependency_info.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+	dependency_info.pNext = nullptr;
 
-	dep_info.imageMemoryBarrierCount = 1;
-	dep_info.pImageMemoryBarriers = &image_barrier;
+	dependency_info.imageMemoryBarrierCount = 1;
+	dependency_info.pImageMemoryBarriers = &image_barrier;
 
-	vkCmdPipelineBarrier2(cmd, &dep_info);
+	vkCmdPipelineBarrier2(cmd, &dependency_info);
 }
 
 void vkutil::copy_image_to_image(VkCommandBuffer cmd, VkImage source, VkImage destination, VkExtent2D srcSize, VkExtent2D dstSize)
