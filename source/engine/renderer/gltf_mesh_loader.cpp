@@ -431,22 +431,22 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 	return res_mesh_pointer;
 }
 
-std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator imageAllocator, fastgltf::Asset & asset, fastgltf::Image & image)
+std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator image_allocator, fastgltf::Asset & asset, fastgltf::Image & image)
 {
-	AllocatedImage new_image{};
+	AllocatedImage res_image{};
 
 	int width, height, num_channels;
 
 	std::visit(
 		fastgltf::visitor{
 			[](auto& arg) {},
-			[&](fastgltf::sources::URI& filePath)
+			[&](fastgltf::sources::URI& file_path)
 			{
-				assert(filePath.fileByteOffset == 0); // We don't support offsets with stbi.
-				assert(filePath.uri.isLocalPath()); // We're only capable of loading
+				assert(file_path.fileByteOffset == 0); // We don't support offsets with stbi.
+				assert(file_path.uri.isLocalPath()); // We're only capable of loading
 				// local files.
 
-				const std::string path(filePath.uri.path().begin(),	filePath.uri.path().end()); // Thanks C++.
+				const std::string path(file_path.uri.path().begin(), file_path.uri.path().end()); // Thanks C++.
 				unsigned char* data = stbi_load(path.c_str(), &width, &height, &num_channels, 4);
 				if (data)
 				{
@@ -455,7 +455,7 @@ std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator imageAll
 					image_size.height = height;
 					image_size.depth = 1;
 
-					new_image = imageAllocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
+					res_image = image_allocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
 
 					stbi_image_free(data);
 				}
@@ -471,7 +471,7 @@ std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator imageAll
 					image_size.height = height;
 					image_size.depth = 1;
 
-					new_image = imageAllocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
+					res_image = image_allocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
 
 					stbi_image_free(data);
 				}
@@ -497,7 +497,7 @@ std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator imageAll
 							image_size.height = height;
 							image_size.depth = 1;
 
-							new_image = imageAllocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
+							res_image = image_allocator.create_image(data, image_size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, true);
 
 							stbi_image_free(data);
 						}
@@ -510,12 +510,12 @@ std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator imageAll
 
 	// if any of the attempts to load the data failed, we havent written the image
 	// so handle is null
-	if (new_image.image == VK_NULL_HANDLE)
+	if (res_image.image == VK_NULL_HANDLE)
 	{
 		return {};
 	}
 	else
 	{
-		return new_image;
+		return res_image;
 	}
 }
