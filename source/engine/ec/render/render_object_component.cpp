@@ -23,9 +23,9 @@ bool RenderObjectComponent::is_on_renderer()
 	return m_render_object_id != Renderer::invalid_render_object_id;
 }
 
-bool RenderObjectComponent::can_be_on_renderer()
+bool RenderObjectComponent::is_valid_for_rendering()
 {
-	return m_transform_component != nullptr && ParentType::can_be_on_renderer();
+	return m_transform_component != nullptr && ParentType::is_valid_for_rendering();
 }
 
 void RenderObjectComponent::remove_from_renderer()

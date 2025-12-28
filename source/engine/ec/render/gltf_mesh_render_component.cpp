@@ -12,9 +12,9 @@ void EC::GltfMeshRenderComponent::set_gltf_file_path(const std::string& gltf_fil
 	reset_on_render();
 }
 
-bool EC::GltfMeshRenderComponent::can_be_on_renderer()
+bool EC::GltfMeshRenderComponent::is_valid_for_rendering()
 {
-	return !m_gltf_file_path.empty() && ParentType::can_be_on_renderer();
+	return !m_gltf_file_path.empty() && ParentType::is_valid_for_rendering();
 }
 
 void EC::GltfMeshRenderComponent::add_to_renderer()

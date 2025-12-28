@@ -28,7 +28,7 @@ namespace EC
 
 		bool is_on_renderer() override;
 
-		bool can_be_on_renderer() override;
+		bool is_valid_for_rendering() override;
 
 		void remove_from_renderer() override;
 

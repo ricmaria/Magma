@@ -31,7 +31,7 @@ namespace EC
 
 		virtual bool is_on_renderer() = 0;
 
-		virtual bool can_be_on_renderer();
+		virtual bool is_valid_for_rendering();
 
 		virtual void add_to_renderer() {};
 

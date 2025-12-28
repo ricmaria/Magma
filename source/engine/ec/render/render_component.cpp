@@ -9,7 +9,7 @@ void EC::RenderComponent::on_sibling_component_added(Component* sibling)
 {
 	ParentType::on_sibling_component_added(sibling);
 
-	if (!is_on_renderer() && can_be_on_renderer())
+	if (!is_on_renderer() && is_valid_for_rendering())
 	{
 		add_to_renderer();
 	}
@@ -19,7 +19,7 @@ void EC::RenderComponent::on_sibling_component_removed(Component* sibling)
 {
 	ParentType::on_sibling_component_removed(sibling);
 
-	if (is_on_renderer() && !can_be_on_renderer())
+	if (is_on_renderer() && !is_valid_for_rendering())
 	{
 		remove_from_renderer();
 	}
@@ -32,7 +32,7 @@ void RenderComponent::on_being_removed()
 	ParentType::on_being_removed();
 }
 
-bool RenderComponent::can_be_on_renderer()
+bool RenderComponent::is_valid_for_rendering()
 {
 	return m_renderer != nullptr;
 }
@@ -44,7 +44,7 @@ void RenderComponent::reset_on_render()
 		remove_from_renderer();
 	}
 
-	if (can_be_on_renderer())
+	if (is_valid_for_rendering())
 	{
 		add_to_renderer();
 	}

@@ -12,9 +12,9 @@ void EC::PredefinedMeshRenderComponent::set_mesh_name(const std::string& mesh_na
 	reset_on_render();
 }
 
-bool EC::PredefinedMeshRenderComponent::can_be_on_renderer()
+bool EC::PredefinedMeshRenderComponent::is_valid_for_rendering()
 {
-	return !m_mesh_name.empty() && ParentType::can_be_on_renderer();
+	return !m_mesh_name.empty() && ParentType::is_valid_for_rendering();
 }
 
 void EC::PredefinedMeshRenderComponent::add_to_renderer()
