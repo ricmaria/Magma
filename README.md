@@ -16,3 +16,5 @@ Future broad tasks:
 - shadow maps
 - cascaded shadow maps
 - deferred rendering
+- better inclusion of SDL in CMake
+- assets loading with Assimp
