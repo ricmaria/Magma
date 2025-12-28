@@ -127,7 +127,7 @@ VkPipeline PipelineBuilder::build_pipeline(VkDevice device)
 	VkPipeline new_pipeline;
 	if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &new_pipeline) != VK_SUCCESS)
 	{
-		fmt::println("failed to create pipeline");
+		mge::log_error("Vulkan: failed to create pipeline.");
 		return VK_NULL_HANDLE; // failed to create graphics pipeline
 	}
 	else

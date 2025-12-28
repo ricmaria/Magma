@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/injector.h"
-#include "core/logger.h"
+#include "core/log.h"
 #include "core/stop_watch.h"
 #include "core/magma_sdl_manager.h"
 #include "ec/entity_manager.h"
@@ -34,7 +34,6 @@ private:
 	SDLManager m_sdl_manager;
 	Renderer m_renderer;
 	StopWatch m_time;
-	Logger m_logger;
 	std::unique_ptr<EC::EntityManager> m_entity_manager;
 
 	float m_last_time_update;

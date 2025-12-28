@@ -4,7 +4,6 @@
 #include <functional>
 
 #include "core/injectee.h"
-#include "core/logger.h"
 #include "core/reflectable.h"
 
 
@@ -24,14 +23,6 @@ namespace EC
 		}
 
 	protected:
-		const std::vector<Dependency>& get_dependencies() const override
-		{
-			static Dependency logger = Dependency::make(&Component::m_logger);
-			static auto dependencies = append_dependencies(Injectee::get_dependencies(), { logger });
-
-			return dependencies;
-		}
-
 		virtual void update(float delta_time) {};
 
 		virtual void on_being_added() {};
@@ -41,7 +32,5 @@ namespace EC
 		virtual void on_sibling_component_added(Component* sibling) {};
 
 		virtual void on_sibling_component_removed(Component* sibling) {};
-
-		Logger* m_logger;
 	};
 };

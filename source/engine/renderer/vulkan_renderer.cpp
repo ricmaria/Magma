@@ -565,21 +565,21 @@ void VulkanRenderer::init_background_pipelines()
 	VkShaderModule gradient_shader;
 	if (!vkutil::load_shader_module("../shaders/gradient_color.comp.spv", m_device, &gradient_shader))
 	{
-		fmt::println("Error when building the compute shader (gradient_color.comp)");
+		mge::log_error("Error when building the compute shader (gradient_color.comp)");
 	}
 	else
 	{
-		fmt::println("Gradient compute shader succesfully loaded (gradient_color.comp)");
+		mge::log("Gradient compute shader succesfully loaded (gradient_color.comp)");
 	}
 
 	VkShaderModule sky_shader;
 	if (!vkutil::load_shader_module("../shaders/sky.comp.spv", m_device, &sky_shader))
 	{
-		fmt::println("Error when building the sky compute shader (sky.comp)");
+		mge::log_error("Error when building the sky compute shader (sky.comp)");
 	}
 	else
 	{
-		fmt::println("The sky compute shader succesfully loaded (sky.comp)");
+		mge::log("The sky compute shader succesfully loaded (sky.comp)");
 	}
 
 	VkPipelineShaderStageCreateInfo stage_info{};

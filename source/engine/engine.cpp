@@ -10,17 +10,15 @@ void MagmaEngine::init(Features features)
 	{
 		m_entity_manager = std::make_unique<EC::EntityManager>();
 		
-		m_logger.log("Entity Manager initialized");
+		mge::log("Entity Manager initialized");
 	}
 
 	if (bit_set.test(static_cast<size_t>(Features::Test)))
 	{
-		m_logger.log("Test initialized");
+		mge::log("Test initialized");
 	}
 
 	m_sdl_manager.init(1700, 900);
-
-	m_injector.register_one_type(&m_logger);
 
 	m_renderer.init(m_sdl_manager.get_width(), m_sdl_manager.get_height(), m_sdl_manager.get_sdl_window());
 	m_injector.register_one_type(&m_renderer);
@@ -37,7 +35,7 @@ void MagmaEngine::init(Features features)
 
 void MagmaEngine::run()
 {
-	m_logger.log("MagmaEngine loop started.");
+	mge::log("MagmaEngine loop started.");
 
 	auto process_sdl_event = std::bind(&MagmaEngine::process_sdl_event, this, std::placeholders::_1);
 	auto update = std::bind(&MagmaEngine::update, this);

@@ -8,13 +8,13 @@ void MetallicRoughnessMaterial::build_pipelines(VkDevice device, VkDescriptorSet
 	VkShaderModule mesh_vertex_shader;
 	if (!vkutil::load_shader_module("../shaders/mesh.vert.spv", device, &mesh_vertex_shader))
 	{
-		fmt::println("Error when building the triangle vertex shader module");
+		mge::log_error("Error when building the triangle vertex shader module");
 	}
 
 	VkShaderModule mesh_frag_shader;
 	if (!vkutil::load_shader_module("../shaders/mesh.frag.spv", device, &mesh_frag_shader))
 	{
-		fmt::println("Error when building the triangle fragment shader module");
+		mge::log_error("Error when building the triangle fragment shader module");
 	}
 
 	VkPushConstantRange matrix_range{};

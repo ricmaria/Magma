@@ -63,7 +63,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 	assert(error_image.image);
 	assert(default_sampler);
 
-	std::cout << "Loading GLTF: " << file_path << std::endl;
+	mge::log("Loading glTF: {}", file_path);
 	
 	std::shared_ptr<GltfMesh> res_mesh_pointer = std::shared_ptr<GltfMesh>(new GltfMesh);
 
@@ -85,7 +85,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 
 	if (!buffer_loaded)
 	{
-		std::cerr << "Failed to load glTF buffer for path: " << file_path << std::endl;
+		mge::log_error("Failed to load glTF buffer for path: {}", file_path);
 		return {};
 	}
 
@@ -103,7 +103,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 		}
 		else
 		{
-			std::cerr << "Failed to load glTF: " << fastgltf::to_underlying(load.error()) << std::endl;
+			mge::log_error("Failed to load glTF : {}", fastgltf::to_underlying(load.error()));
 			return {};
 		}
 	}
@@ -116,13 +116,13 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 		}
 		else
 		{
-			std::cerr << "Failed to load glTF: " << fastgltf::to_underlying(load.error()) << std::endl;
+			mge::log_error("Failed to load glTF: {}", fastgltf::to_underlying(load.error()));
 			return {};
 		}
 	}
 	else
 	{
-		std::cerr << "Failed to determine glTF container" << std::endl;
+		mge::log_error("Failed to determine glTF container.");
 		return {};
 	}
 
@@ -176,7 +176,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 			// we failed to load, so lets give the slot a default white texture to not
 			// completely break loading
 			images.push_back(error_image);
-			std::cout << "gltf failed to load texture " << gltf_image.name << std::endl;
+			mge::log_warning("glTF failed to load texture {}", gltf_image.name);
 		}
 	}
 
