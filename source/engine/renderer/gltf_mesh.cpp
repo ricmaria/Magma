@@ -14,20 +14,20 @@ void GltfMesh::clear_all()
 	m_descriptor_pool.destroy_pools(m_device);
 	m_buffer_allocator.destroy_buffer(m_material_data_buffer);
 
-	for (auto& [k, v] : m_meshes)
+	for (auto& [name, mesh] : m_name_to_mesh)
 	{
-		m_buffer_allocator.destroy_buffer(v->gpu_mesh_buffers.index_buffer);
-		m_buffer_allocator.destroy_buffer(v->gpu_mesh_buffers.vertex_buffer);
+		m_buffer_allocator.destroy_buffer(mesh->gpu_mesh_buffers.index_buffer);
+		m_buffer_allocator.destroy_buffer(mesh->gpu_mesh_buffers.vertex_buffer);
 	}
 
-	for (auto& [k, v] : m_images)
+	for (auto& [name, image] : m_name_to_image)
 	{
-		if (v.image == m_error_image.image)
+		if (image.image == m_error_image.image)
 		{
 			//dont destroy the default images
 			continue;
 		}
-		m_image_allocator.destroy_image(v);
+		m_image_allocator.destroy_image(image);
 	}
 
 	for (auto& sampler : m_samplers)

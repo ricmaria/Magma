@@ -22,16 +22,15 @@ private:
 
 	void clear_all();
 
-	VkDevice m_device;
+	VkDevice m_device = nullptr;
 	BufferAllocator m_buffer_allocator;
 	ImageAllocator m_image_allocator;
-	AllocatedImage m_error_image;
+	AllocatedImage m_error_image = {};
 
 	// storage for all the data on a given glTF file
-	std::unordered_map<std::string, std::shared_ptr<MeshAsset>> m_meshes;
-	std::unordered_map<std::string, std::shared_ptr<Node>> m_nodes;
-	std::unordered_map<std::string, AllocatedImage> m_images;
-	std::unordered_map<std::string, std::shared_ptr<MaterialInstance>> m_material_instances;
+	std::unordered_map<std::string, std::shared_ptr<MeshAsset>> m_name_to_mesh;
+	std::unordered_map<std::string, AllocatedImage> m_name_to_image;
+	std::unordered_map<std::string, std::shared_ptr<MaterialInstance>> m_name_to_material_instance;
 
 	// nodes that dont have a parent, for iterating through the file in tree order
 	std::vector<std::shared_ptr<Node>> m_top_nodes;
@@ -40,6 +39,7 @@ private:
 
 	DescriptorAllocator m_descriptor_pool;
 
-	AllocatedBuffer m_material_data_buffer;
+	AllocatedBuffer m_material_data_buffer = {};
 
+	std::unordered_map<std::string, std::shared_ptr<Node>> m_DEBUG_name_to_node;
 };

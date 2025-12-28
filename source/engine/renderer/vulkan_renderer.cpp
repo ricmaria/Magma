@@ -1018,7 +1018,7 @@ GpuMeshBuffers VulkanRenderer::create_gpu_mesh(std::span<uint32_t> indices, std:
 
 std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::string_view gltf_file_path)
 {
-	const BufferAllocator buffer_allocator_func
+	const BufferAllocator buffer_allocator
 	{
 		[this](size_t alloc_size, VkBufferUsageFlags usage, VmaMemoryUsage memory_usage)
 		{
@@ -1030,7 +1030,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 		}
 	};
 
-	const ImageAllocator image_allocator_func =
+	const ImageAllocator image_allocator =
 	{
 		[this](void* data, VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped)
 		{
@@ -1047,7 +1047,7 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 			return m_metal_rough_material.create_material_instance(device, pass, resources, descriptor_allocator);
 		};
 
-	auto upload_mesh_func = [this](std::span<uint32_t> indices, std::span<Vertex> vertices)
+	auto create_gpu_mesh_func = [this](std::span<uint32_t> indices, std::span<Vertex> vertices)
 		{
 			return create_gpu_mesh(indices, vertices);
 		};
@@ -1055,10 +1055,10 @@ std::optional<std::shared_ptr<GltfMesh>> VulkanRenderer::load_gltf_mesh(std::str
 	GltfMeshLoader gltf_loader;
 	gltf_loader.file_path = gltf_file_path;
 	gltf_loader.device = m_device;
-	gltf_loader.buffer_allocator = buffer_allocator_func;
-	gltf_loader.image_allocator = image_allocator_func;
+	gltf_loader.buffer_allocator = buffer_allocator;
+	gltf_loader.image_allocator = image_allocator;
 	gltf_loader.build_material = build_material_func;
-	gltf_loader.upload_mesh = upload_mesh_func;
+	gltf_loader.create_gpu_mesh = create_gpu_mesh_func;
 	gltf_loader.white_image = m_white_image;
 	gltf_loader.error_image = m_error_checkerboard_image;
 	gltf_loader.default_sampler = m_default_sampler_linear;
@@ -1321,14 +1321,14 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 			m_stats.triangle_count += gpu_render_object.index_count / 3;
 		};
 
-	for (auto& r : opaque_draws)
+	for (auto& opaque_draw : opaque_draws)
 	{
-		draw(m_main_render_context.opaque_surfaces[r]);
+		draw(m_main_render_context.opaque_surfaces[opaque_draw]);
 	}
 
-	for (auto& r : transparent_draws)
+	for (auto& transparent_draw : transparent_draws)
 	{
-		draw(m_main_render_context.transparent_surfaces[r]);
+		draw(m_main_render_context.transparent_surfaces[transparent_draw]);
 	}
 
 	vkCmdEndRendering(cmd);
@@ -1436,8 +1436,6 @@ VulkanRenderer::RenderObjectId VulkanRenderer::add_render_object_predefined_mesh
 
 VulkanRenderer::RenderObjectId VulkanRenderer::add_render_object_gltf_mesh(const std::string& gltf_file_path, const Transform& transform)
 {
-	auto id = m_id_pool.acquire_id();
-
 	auto gltf_mesh = load_gltf_mesh(gltf_file_path);
 
 	assert(gltf_mesh.has_value());
@@ -1445,6 +1443,8 @@ VulkanRenderer::RenderObjectId VulkanRenderer::add_render_object_gltf_mesh(const
 	auto render_object = std::make_shared<RenderObject>();
 	render_object->transform = transform.get_matrix();
 	render_object->renderable = gltf_mesh.value();
+
+	auto id = m_id_pool.acquire_id();
 
 	m_render_object_id_to_render_object[id] = render_object;
 

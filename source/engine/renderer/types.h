@@ -133,12 +133,12 @@ struct Node : public IRenderable
 	glm::mat4 local_transform;
 	glm::mat4 world_transform;
 
-	void refresh_transform(const glm::mat4& parent_matrix)
+	void update_world_transform_recursive(const glm::mat4& parent_transform)
 	{
-		world_transform = parent_matrix * local_transform;
+		world_transform = parent_transform * local_transform;
 		for (auto& child : children)
 		{
-			child->refresh_transform(world_transform);
+			child->update_world_transform_recursive(world_transform);
 		}
 	}
 

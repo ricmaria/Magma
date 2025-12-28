@@ -109,15 +109,15 @@ void DescriptorAllocator::init(VkDevice device, uint32_t initial_total_descripto
 
 void DescriptorAllocator::clear_pools(VkDevice device)
 {
-	for (auto p : m_ready_pools)
+	for (auto pool : m_ready_pools)
 	{
-		vkResetDescriptorPool(device, p, 0);
+		vkResetDescriptorPool(device, pool, 0);
 	}
 
-	for (auto p : m_full_pools)
+	for (auto pool : m_full_pools)
 	{
-		vkResetDescriptorPool(device, p, 0);
-		m_ready_pools.push_back(p);
+		vkResetDescriptorPool(device, pool, 0);
+		m_ready_pools.push_back(pool);
 	}
 
 	m_full_pools.clear();
@@ -125,16 +125,16 @@ void DescriptorAllocator::clear_pools(VkDevice device)
 
 void DescriptorAllocator::destroy_pools(VkDevice device)
 {
-	for (auto p : m_ready_pools)
+	for (auto pool : m_ready_pools)
 	{
-		vkDestroyDescriptorPool(device, p, nullptr);
+		vkDestroyDescriptorPool(device, pool, nullptr);
 	}
 
 	m_ready_pools.clear();
 	
-	for (auto p : m_full_pools)
+	for (auto pool : m_full_pools)
 	{
-		vkDestroyDescriptorPool(device, p, nullptr);
+		vkDestroyDescriptorPool(device, pool, nullptr);
 	}
 	
 	m_full_pools.clear();
