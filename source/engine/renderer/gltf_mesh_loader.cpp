@@ -164,19 +164,38 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 // load all textures
 	for (fastgltf::Image& gltf_image : gltf_asset.images)
 	{
-		std::optional<AllocatedImage> image = load_image(image_allocator, gltf_asset, gltf_image);
+		std::string name;
+		
+		if (!gltf_image.name.empty())
+		{
+			name = gltf_image.name;
+		}
+		else if (std::holds_alternative<fastgltf::sources::URI>(gltf_image.data))
+		{
+			fastgltf::sources::URI uri = std::get<fastgltf::sources::URI>(gltf_image.data);
+
+			name = uri.uri.string();
+		}
+
+		if (name.empty())
+		{
+			mge::log_warning("glTF failed to load texture because it has no name or path");
+			continue;
+		}
+		
+		std::optional<AllocatedImage> image = load_image(path.parent_path(), image_allocator, gltf_asset, gltf_image);
 
 		if (image.has_value())
 		{
 			images.push_back(*image);
-			res_mesh.m_name_to_image[gltf_image.name.c_str()] = *image;
+			res_mesh.m_name_to_image[std::string(name)] = *image;
 		}
 		else
 		{
 			// we failed to load, so lets give the slot a default white texture to not
 			// completely break loading
 			images.push_back(error_image);
-			mge::log_warning("glTF failed to load texture {}", gltf_image.name);
+			mge::log_warning("glTF failed to load texture {}", name);
 		}
 	}
 
@@ -431,7 +450,7 @@ std::optional<std::shared_ptr<GltfMesh>> GltfMeshLoader::load_gltf_mesh()
 	return res_mesh_pointer;
 }
 
-std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator image_allocator, fastgltf::Asset & asset, fastgltf::Image & image)
+std::optional<AllocatedImage> GltfMeshLoader::load_image(const std::filesystem::path& parent_path, ImageAllocator image_allocator, fastgltf::Asset & asset, fastgltf::Image & image)
 {
 	AllocatedImage res_image{};
 
@@ -446,8 +465,14 @@ std::optional<AllocatedImage> GltfMeshLoader::load_image(ImageAllocator image_al
 				assert(file_path.uri.isLocalPath()); // We're only capable of loading
 				// local files.
 
-				const std::string path(file_path.uri.path().begin(), file_path.uri.path().end()); // Thanks C++.
-				unsigned char* data = stbi_load(path.c_str(), &width, &height, &num_channels, 4);
+				const std::string file_path_as_string(file_path.uri.path().begin(), file_path.uri.path().end());
+				
+				std::filesystem::path full_path = parent_path;
+				full_path.append(file_path_as_string);
+
+				const std::string full_path_as_string = full_path.generic_string();
+
+				unsigned char* data = stbi_load(full_path_as_string.c_str(), &width, &height, &num_channels, 4);
 				if (data)
 				{
 					VkExtent3D image_size;

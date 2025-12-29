@@ -28,6 +28,6 @@ public:
 	std::optional<std::shared_ptr<GltfMesh>> load_gltf_mesh();
 
 private:
-	static std::optional<AllocatedImage> load_image(ImageAllocator image_allocator, fastgltf::Asset& asset, fastgltf::Image& image);
+	static std::optional<AllocatedImage> load_image(const std::filesystem::path& parent_path, ImageAllocator image_allocator, fastgltf::Asset& asset, fastgltf::Image& image);
 	
 };
