@@ -5,7 +5,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 
-void Geometry::create_sphere(std::vector<Vertex>& out_vertices, float radius, glm::vec3 center, uint32_t resolution, glm::vec4 color)
+void Geometry::create_sphere(float radius, glm::vec3 center, uint32_t resolution, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	assert(resolution > 1);
 
@@ -136,7 +136,7 @@ void Geometry::create_sphere(std::vector<Vertex>& out_vertices, float radius, gl
 	unique_vertices.clear();
 }
 
-void Geometry::create_piramyd(std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices, float base, float height, glm::vec4 color)
+void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	const float sqert2div2 = std::sqrt(2.0f) / 2.0f;
 	const float half_base = base * 0.5f;
@@ -207,12 +207,12 @@ void Geometry::create_piramyd(std::vector<Vertex>& out_vertices, std::vector<uin
 }
 
 
-void Geometry::create_piramyd(std::vector<Vertex>& out_vertices, float base, float height, glm::vec4 color)
+void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	create_piramyd(vertices, indices, base, height, color);
+	create_piramyd(base, height, color, vertices, indices);
 
 	std::vector<Vertex> unique_vertices = convert_to_unique_vertices(vertices, indices);
 
@@ -223,7 +223,7 @@ void Geometry::create_piramyd(std::vector<Vertex>& out_vertices, float base, flo
 	);
 }
 
-void Geometry::create_box(std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices, glm::vec3 dimensions, glm::vec4 color)
+void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	const uint32_t a = out_vertices.size() + 0;
 	const uint32_t b = out_vertices.size() + 1;
@@ -337,12 +337,12 @@ void Geometry::create_box(std::vector<Vertex>& out_vertices, std::vector<uint32_
 	out_indices.push_back(d);
 }
 
-void Geometry::create_box(std::vector<Vertex>& out_vertices, glm::vec3 dimensions, glm::vec4 color)
+void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	create_box(vertices, indices, dimensions, color);
+	create_box(dimensions, color, vertices, indices);
 
 	std::vector<Vertex> unique_vertices = convert_to_unique_vertices(vertices, indices);
 
@@ -353,11 +353,11 @@ void Geometry::create_box(std::vector<Vertex>& out_vertices, glm::vec3 dimension
 	);
 }
 
-void Geometry::create_arrow(std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices, glm::vec4 color)
+void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	uint32_t box_start_index = out_vertices.size();
 
-	create_box(out_vertices, out_indices, { 0.25f, 1.0f, 0.25f }, color);
+	create_box({ 0.25f, 1.0f, 0.25f }, color, out_vertices, out_indices);
 
 	glm::vec3 box_translation{ 0.0f, 0.5f, 0.0f };
 
@@ -369,7 +369,7 @@ void Geometry::create_arrow(std::vector<Vertex>& out_vertices, std::vector<uint3
 
 	const uint32_t pyramid_start_index = out_vertices.size();
 
-	create_piramyd(out_vertices, out_indices, 0.5f, 0.25, color);
+	create_piramyd(0.5f, 0.25, color, out_vertices, out_indices);
 
 	glm::vec3 pyramid_translation{ 0.0f, 1.0f, 0.0f };
 
@@ -380,12 +380,12 @@ void Geometry::create_arrow(std::vector<Vertex>& out_vertices, std::vector<uint3
 	}
 }
 
-void Geometry::create_arrow(std::vector<Vertex>&out_vertices, glm::vec4 color)
+void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	create_arrow(vertices, indices, color);
+	create_arrow(color, vertices, indices);
 
 	std::vector<Vertex> unique_vertices = convert_to_unique_vertices(vertices, indices);
 
@@ -400,7 +400,7 @@ void Geometry::create_gizmo(std::vector<Vertex>& out_vertices, std::vector<uint3
 {
 	uint32_t x_arrow_start_index = out_vertices.size();
 
-	create_arrow(out_vertices, out_indices, { 1.0f, 0.0f, 0.0f, 1.0f });
+	create_arrow({ 1.0f, 0.0f, 0.0f, 1.0f }, out_vertices, out_indices);
 
 	glm::mat4 rotate_x = glm::rotate(glm::mat4{ 1.0f }, glm::half_pi<float>(), glm::vec3{ 0.0f, 0.0f, -1.0f });
 
@@ -417,11 +417,11 @@ void Geometry::create_gizmo(std::vector<Vertex>& out_vertices, std::vector<uint3
 
 	uint32_t y_arrow_start_index = out_vertices.size();
 	
-	create_arrow(out_vertices, out_indices, { 0.0f, 1.0f, 0.0f, 1.0f });
+	create_arrow({ 0.0f, 1.0f, 0.0f, 1.0f }, out_vertices, out_indices);
 
 	uint32_t z_arrow_start_index = out_vertices.size();
 
-	create_arrow(out_vertices, out_indices, { 0.0f, 0.0f, 1.0f, 1.0f });
+	create_arrow({ 0.0f, 0.0f, 1.0f, 1.0f }, out_vertices, out_indices);
 
 	glm::mat4 rotate_z = glm::rotate(glm::mat4{ 1.0f }, glm::half_pi<float>(), glm::vec3{ 1.0f, 0.0f, 0.0f });
 
