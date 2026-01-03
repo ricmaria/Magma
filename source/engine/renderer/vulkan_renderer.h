@@ -252,6 +252,6 @@ private:
 
 	std::unordered_map<RenderObjectId, std::shared_ptr<RenderObject>> m_render_object_id_to_render_object;
 
-	glm::vec3 m_directional_light_direction = { 0.0f, 1.0f, 0.0f };
+	glm::vec3 m_directional_light_direction = { 0.0f, -1.0f, 0.0f };
 	glm::vec4 m_directional_light_color = glm::vec4{ 1.0f };
 };
