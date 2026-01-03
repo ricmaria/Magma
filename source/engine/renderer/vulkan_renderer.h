@@ -36,7 +36,10 @@ public:
 
 	inline void set_camera_transform(const Transform& transform) { m_camera_transform = transform; }
 
-	inline void set_directional_light_direction(const glm::vec3& direction) { m_directional_light_direction = direction; }
+	inline glm::vec3 get_directional_light_direction() { return m_directional_light_direction; }
+	inline void set_directional_light_direction(const glm::vec3& direction) { m_directional_light_direction = glm::normalize(direction); }
+	
+	inline glm::vec4 get_directional_light_color() { return m_directional_light_color; }
 	inline void set_directional_light_color(const glm::vec4& color) { m_directional_light_color = color; }
 
 	RenderObjectId add_render_object_predefined_mesh(const std::string& mesh_name, const Transform& transform);

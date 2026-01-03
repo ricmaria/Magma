@@ -27,9 +27,19 @@ void Renderer::set_camera_transform(const Transform& transform)
 	m_vulkan_renderer.set_camera_transform(transform);
 }
 
+glm::vec3 Renderer::get_directional_light_direction()
+{
+	return m_vulkan_renderer.get_directional_light_direction();
+}
+
 void Renderer::set_directional_light_direction(const glm::vec3& direction)
 {
 	m_vulkan_renderer.set_directional_light_direction(direction);
+}
+
+glm::vec4 Renderer::get_directional_light_color()
+{
+	return m_vulkan_renderer.get_directional_light_color();
 }
 
 void Renderer::set_directional_light_color(const glm::vec4& color)

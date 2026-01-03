@@ -31,6 +31,8 @@
 #include "geometry.h"
 #include "gltf_mesh_loader.h"
 
+#include "color.h"
+
 constexpr bool g_use_validation_layers = true;
 
 void VulkanRenderer::init(uint32_t width, uint32_t height, SDL_Window* window)
@@ -709,22 +711,26 @@ void VulkanRenderer::init_default_assets()
 			destroy_buffer(material_constants_buffer);
 		});
 
+
+		// predefinded meshes
+
+	std::vector<Vertex> vertices;
+	std::vector<uint32_t> indices;
+	GeoSurface geo_surface;
+
 		// gizmo
 
-	std::vector<Vertex> gizmo_vertices;
-	std::vector<uint32_t> gizmo_indices;
-	Geometry::create_gizmo(gizmo_vertices, gizmo_indices);
+	geometry::create_gizmo(vertices, indices);
 
-	GeoSurface gizmo_geo_surface;
-	gizmo_geo_surface.start_index = 0;
-	gizmo_geo_surface.index_count = gizmo_indices.size();
-	gizmo_geo_surface.bounds = Geometry::compute_bounds(gizmo_vertices);
-	gizmo_geo_surface.material_instance = std::make_shared<MaterialInstance>(m_default_material_instance);
+	geo_surface.start_index = 0;
+	geo_surface.index_count = indices.size();
+	geo_surface.bounds = geometry::compute_bounds(vertices);
+	geo_surface.material_instance = std::make_shared<MaterialInstance>(m_default_material_instance);
 
 	std::shared_ptr<MeshAsset> gizmo_mesh_asset = std::make_shared<MeshAsset>();
 	gizmo_mesh_asset->name = "gizmo";
-	gizmo_mesh_asset->geo_surfaces.push_back(gizmo_geo_surface);
-	gizmo_mesh_asset->gpu_mesh_buffers = create_gpu_mesh(gizmo_indices, gizmo_vertices);
+	gizmo_mesh_asset->geo_surfaces.push_back(geo_surface);
+	gizmo_mesh_asset->gpu_mesh_buffers = create_gpu_mesh(indices, vertices);
 	
 	std::shared_ptr<MeshNode> gizmo_node = std::make_shared<MeshNode>();
 	gizmo_node->mesh = gizmo_mesh_asset;
@@ -738,6 +744,67 @@ void VulkanRenderer::init_default_assets()
 			destroy_buffer(gizmo_mesh_asset->gpu_mesh_buffers.index_buffer);
 			destroy_buffer(gizmo_mesh_asset->gpu_mesh_buffers.vertex_buffer);
 		});
+
+	vertices.clear();
+	indices.clear();
+
+		// box
+
+	geometry::create_box_with_duplicate_vertices({ 1, 1, 1 }, color::light_grey, vertices, indices);
+	
+	geo_surface.start_index = 0;
+	geo_surface.index_count = indices.size();
+	geo_surface.bounds = geometry::compute_bounds(vertices);
+
+	std::shared_ptr<MeshAsset> box_mesh_asset = std::make_shared<MeshAsset>();
+	box_mesh_asset->name = "box";
+	box_mesh_asset->geo_surfaces.push_back(geo_surface);
+	box_mesh_asset->gpu_mesh_buffers = create_gpu_mesh(indices, vertices);
+
+	std::shared_ptr<MeshNode> box_node = std::make_shared<MeshNode>();
+	box_node->mesh = box_mesh_asset;
+	box_node->local_transform = glm::mat4{ 1.f };
+	box_node->world_transform = glm::mat4{ 1.f };
+
+	m_predefined_meshes["box"] = std::move(box_node);
+
+	m_main_deletion_queue.push_function([=]()
+		{
+			destroy_buffer(box_mesh_asset->gpu_mesh_buffers.index_buffer);
+			destroy_buffer(box_mesh_asset->gpu_mesh_buffers.vertex_buffer);
+		});
+
+	vertices.clear();
+	indices.clear();
+
+		// sun direction
+
+	geometry::create_arrow(color::yellow, vertices, indices);
+
+	geo_surface.start_index = 0;
+	geo_surface.index_count = indices.size();
+	geo_surface.bounds = geometry::compute_bounds(vertices);
+
+	std::shared_ptr<MeshAsset> sun_mesh_asset = std::make_shared<MeshAsset>();
+	sun_mesh_asset->name = "sun";
+	sun_mesh_asset->geo_surfaces.push_back(geo_surface);
+	sun_mesh_asset->gpu_mesh_buffers = create_gpu_mesh(indices, vertices);
+
+	std::shared_ptr<MeshNode> sun_node = std::make_shared<MeshNode>();
+	sun_node->mesh = sun_mesh_asset;
+	sun_node->local_transform = glm::mat4{ 1.f };
+	sun_node->world_transform = glm::mat4{ 1.f };
+
+	m_predefined_meshes["sun"] = std::move(sun_node);
+
+	m_main_deletion_queue.push_function([=]()
+		{
+			destroy_buffer(sun_mesh_asset->gpu_mesh_buffers.index_buffer);
+			destroy_buffer(sun_mesh_asset->gpu_mesh_buffers.vertex_buffer);
+		});
+
+	vertices.clear();
+	indices.clear();
 }
 
 void VulkanRenderer::init_imgui()
@@ -1077,7 +1144,7 @@ void VulkanRenderer::add_render_objects_to_context()
 
 	glm::mat4 view = glm::inverse(m_camera_transform.get_matrix());
 
-	glm::mat4 projection = Geometry::compute_perspective_projection_for_vulkan(glm::radians(70.f), (float)m_window_extent.width / (float)m_window_extent.height, 0.1f, 10000.f);
+	glm::mat4 projection = geometry::compute_perspective_projection_for_vulkan(glm::radians(70.f), (float)m_window_extent.width / (float)m_window_extent.height, 0.1f, 10000.f);
 
 	m_scene_data.view = view;
 	m_scene_data.proj = projection;
@@ -1113,10 +1180,15 @@ void VulkanRenderer::update_imgui()
 
 		ImGui::SliderInt("Effect Index", &m_current_background_effect, 0, static_cast<int>(m_background_effects.size()) - 1);
 
-		ImGui::InputFloat4("data1", (float*)&selected.data.data1);
-		ImGui::InputFloat4("data2", (float*)&selected.data.data2);
-		ImGui::InputFloat4("data3", (float*)&selected.data.data3);
-		ImGui::InputFloat4("data4", (float*)&selected.data.data4);
+		//ImGui::InputFloat4("data1", (float*)&selected.data.data1);
+		//ImGui::InputFloat4("data2", (float*)&selected.data.data2);
+		//ImGui::InputFloat4("data3", (float*)&selected.data.data3);
+		//ImGui::InputFloat4("data4", (float*)&selected.data.data4);
+		
+		ImGui::BeginGroup();
+		ImGui::InputFloat4("Sun direction", (float*)&m_directional_light_direction);
+		ImGui::InputFloat4("Sun color", (float*)&m_directional_light_color);
+		ImGui::EndGroup();
 
 		ImGui::BeginGroup();
 		ImGui::Text("frametime %f ms", m_stats.frametime);

@@ -4,8 +4,61 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+namespace
+{
+	void add_quad(const glm::vec3& top_left, const glm::vec3& top_right, const glm::vec3& bottom_left, const glm::vec3& bottom_right
+		, glm::vec4 color, std::vector<Vertex>& in_out_vertices, std::vector<uint32_t>& in_out_indices)
+	{
+		uint32_t index = in_out_vertices.size();
+		Vertex vertex;
 
-void Geometry::create_sphere(float radius, glm::vec3 center, uint32_t resolution, glm::vec4 color, std::vector<Vertex>& out_vertices)
+		glm::vec3 normal = glm::cross((top_left - top_right), (bottom_right - top_right));
+		assert(normal.length() != 0.0f);
+		normal = glm::normalize(normal);
+
+		vertex.position = top_left;
+		vertex.normal = normal;
+		vertex.color = color;
+		vertex.uv_x = 0.0f;
+		vertex.uv_y = 0.0f;
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+
+		vertex.position = bottom_left;
+		vertex.uv_x = 0.0f;
+		vertex.uv_y = 1.0f;
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+
+		vertex.position = bottom_right;
+		vertex.uv_x = 1.0f;
+		vertex.uv_y = 1.0f;
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+
+		vertex.position = top_right;
+		vertex.uv_x = 1.0f;
+		vertex.uv_y = 0.0f;
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+
+		vertex.position = top_left;
+		vertex.uv_x = 0.0f;
+		vertex.uv_y = 0.0f;
+
+		in_out_vertices.push_back(vertex);
+		in_out_indices.push_back(index++);
+	}
+}
+
+void geometry::create_sphere(float radius, glm::vec3 center, uint32_t resolution, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	assert(resolution > 1);
 
@@ -136,7 +189,7 @@ void Geometry::create_sphere(float radius, glm::vec3 center, uint32_t resolution
 	unique_vertices.clear();
 }
 
-void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
+void geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	const float sqert2div2 = std::sqrt(2.0f) / 2.0f;
 	const float half_base = base * 0.5f;
@@ -207,7 +260,7 @@ void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::ve
 }
 
 
-void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices)
+void geometry::create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
@@ -223,7 +276,31 @@ void Geometry::create_piramyd(float base, float height, glm::vec4 color, std::ve
 	);
 }
 
-void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
+void geometry::create_box_with_duplicate_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& in_out_vertices, std::vector<uint32_t>& in_out_indices)
+{	
+	const glm::vec3 half_dim = dimensions / 2.0f;
+
+	// front
+	add_quad({ -half_dim.x, half_dim.y, half_dim.z }, { half_dim.x, half_dim.y, half_dim.z }, { -half_dim.x, -half_dim.y, half_dim.z }, { half_dim.x, -half_dim.y, half_dim.z },
+		color, in_out_vertices, in_out_indices);
+	// right
+	add_quad({ half_dim.x, half_dim.y, half_dim.z }, { half_dim.x, half_dim.y, -half_dim.z }, { half_dim.x, -half_dim.y, half_dim.z }, { half_dim.x, -half_dim.y, -half_dim.z },
+		color, in_out_vertices, in_out_indices);
+	// back
+	add_quad({ half_dim.x, half_dim.y, -half_dim.z }, { -half_dim.x, half_dim.y, -half_dim.z }, { half_dim.x, -half_dim.y, -half_dim.z }, { -half_dim.x, -half_dim.y, -half_dim.z },
+		color, in_out_vertices, in_out_indices);
+	// left
+	add_quad({ -half_dim.x, half_dim.y, -half_dim.z }, { -half_dim.x, half_dim.y, half_dim.z }, { -half_dim.x, -half_dim.y, -half_dim.z }, { -half_dim.x, -half_dim.y, half_dim.z },
+		color, in_out_vertices, in_out_indices);
+	// top
+	add_quad({ -half_dim.x, half_dim.y, -half_dim.z }, { half_dim.x, half_dim.y, -half_dim.z }, { -half_dim.x, half_dim.y, half_dim.z }, { half_dim.x, half_dim.y, half_dim.z },
+		color, in_out_vertices, in_out_indices);
+	// bottom
+	add_quad({ -half_dim.x, -half_dim.y, half_dim.z }, { half_dim.x, -half_dim.y, half_dim.z }, { -half_dim.x, -half_dim.y, -half_dim.z }, { half_dim.x, -half_dim.y, -half_dim.z },
+		color, in_out_vertices, in_out_indices);
+}
+
+void geometry::create_box_with_shared_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	const uint32_t a = out_vertices.size() + 0;
 	const uint32_t b = out_vertices.size() + 1;
@@ -262,7 +339,6 @@ void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Ver
 	vertex.uv_x = 1.0f;
 	vertex.uv_y = 0.0f;
 	out_vertices.push_back(vertex);
-
 
 	vertex.position = { half_dim.x, -half_dim.y, half_dim.z };
 	vertex.normal = glm::normalize(vertex.position);
@@ -337,12 +413,12 @@ void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Ver
 	out_indices.push_back(d);
 }
 
-void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices)
+void geometry::create_box_with_shared_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	create_box(dimensions, color, vertices, indices);
+	create_box_with_shared_vertices(dimensions, color, vertices, indices);
 
 	std::vector<Vertex> unique_vertices = convert_to_unique_vertices(vertices, indices);
 
@@ -353,11 +429,11 @@ void Geometry::create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Ver
 	);
 }
 
-void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
+void geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	uint32_t box_start_index = out_vertices.size();
 
-	create_box({ 0.25f, 1.0f, 0.25f }, color, out_vertices, out_indices);
+	create_box_with_duplicate_vertices({ 0.25f, 1.0f, 0.25f }, color, out_vertices, out_indices);
 
 	glm::vec3 box_translation{ 0.0f, 0.5f, 0.0f };
 
@@ -380,7 +456,7 @@ void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices, 
 	}
 }
 
-void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices)
+void geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
@@ -396,7 +472,7 @@ void Geometry::create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices)
 	);
 }
 
-void Geometry::create_gizmo(std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
+void geometry::create_gizmo(std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices)
 {
 	uint32_t x_arrow_start_index = out_vertices.size();
 
@@ -437,7 +513,7 @@ void Geometry::create_gizmo(std::vector<Vertex>& out_vertices, std::vector<uint3
 	}
 }
 
-void Geometry::create_gizmo(std::vector<Vertex>& out_vertices)
+void geometry::create_gizmo(std::vector<Vertex>& out_vertices)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
@@ -453,7 +529,7 @@ void Geometry::create_gizmo(std::vector<Vertex>& out_vertices)
 	);
 }
 
-Bounds Geometry::compute_bounds(std::vector<Vertex>& vertices)
+Bounds geometry::compute_bounds(std::vector<Vertex>& vertices)
 {
 	Bounds bounds;
 
@@ -473,7 +549,7 @@ Bounds Geometry::compute_bounds(std::vector<Vertex>& vertices)
 	return bounds;
 }
 
-glm::mat4x4 Geometry::compute_perspective_projection_for_vulkan(float fov_y_rad, float aspect_ratio_w_over_h, float z_near, float z_far)
+glm::mat4x4 geometry::compute_perspective_projection_for_vulkan(float fov_y_rad, float aspect_ratio_w_over_h, float z_near, float z_far)
 {
 	// formula taken from https://johannesugb.github.io/gpu-programming/setting-up-a-proper-vulkan-projection-matrix/
 

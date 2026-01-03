@@ -7,7 +7,8 @@
 #include <ec/render/camera_component.h>
 #include <ec/render/gltf_mesh_render_component.h>
 #include <ec/render/predefined_mesh_render_component.h>
-#include <ec/render/directional_light_component.h>
+#include <ec/render/directional_light_render_component.h>
+#include <ec/render/directional_light_debug_render_component.h>
 #include <ec/first_person_controller_component.h>
 
 #include <core/delegate.h>
@@ -39,13 +40,26 @@ int main(int argc, char* argv[])
 	gltf_structure_mesh_component->set_gltf_file_path("..\\assets\\structure.glb");
 	//gltf_structure_mesh_component->set_gltf_file_path("..\\assets\\sponza\\sponza.gltf");
 
-	EC::Entity* light_entity = entity_manager->create_entity();
-	auto directional_light_component = light_entity->add_component<EC::DirectionaLightRenderComponent>();
+	EC::Entity* directional_light_entity = entity_manager->create_entity();
+	auto directional_light_component = directional_light_entity->add_component<EC::DirectionaLightRenderComponent>();
+	directional_light_component->set_direction({ 1, -1, 1 });
+	
+	EC::Entity* directional_light_debug_entity = entity_manager->create_entity();
+	auto directional_light_debug_component = directional_light_debug_entity->add_component<EC::DirectionaLightDebugComponent>();
+	auto directional_light_debug_transform_component = directional_light_debug_entity->add_component<EC::TransformComponent>();
+	directional_light_debug_transform_component->get_transform().position = { 0, 3, 0 };
 
 	EC::Entity* gizmo_entity = entity_manager->create_entity();
 	auto gizmo_transform_component = gizmo_entity->add_component<EC::TransformComponent>();
+	gizmo_transform_component->get_transform().position = { 0, 1, 0 };
 	auto gizmo_mesh_component = gizmo_entity->add_component<EC::PredefinedMeshRenderComponent>();
 	gizmo_mesh_component->set_mesh_name("gizmo");
+
+	EC::Entity* box_entity = entity_manager->create_entity();
+	auto box_transform_component = box_entity->add_component<EC::TransformComponent>();
+	box_transform_component->get_transform().position = { 0, 0 ,0 }; 
+	auto box_mesh_component = box_entity->add_component<EC::PredefinedMeshRenderComponent>();
+	box_mesh_component->set_mesh_name("box");
 
 	//EC::Entity* monkey_entity = entity_manager->create_entity();
 

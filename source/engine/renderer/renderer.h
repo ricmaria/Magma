@@ -21,7 +21,11 @@ public:
 	void cleanup();
 
 	void set_camera_transform(const Transform& transform);
+
+	glm::vec3 get_directional_light_direction();
 	void set_directional_light_direction(const glm::vec3& direction);
+	
+	glm::vec4 get_directional_light_color();
 	void set_directional_light_color(const glm::vec4& color);
 
 	RenderObjectId add_predefined_mesh_render_object(const std::string& mesh_name, const Transform& transform);

@@ -4,15 +4,17 @@
 #include <concepts>
 #include "types.h"
 
-namespace Geometry
+namespace geometry
 {
 	void create_sphere(float radius, glm::vec3 center, uint32_t resolution, glm::vec4 color, std::vector<Vertex>& out_vertices);
 
 	void create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices);
 	void create_piramyd(float base, float height, glm::vec4 color, std::vector<Vertex>& out_vertices);
 
-	void create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices);
-	void create_box(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices);
+	void create_box_with_duplicate_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices);
+
+	void create_box_with_shared_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices);
+	void create_box_with_shared_vertices(glm::vec3 dimensions, glm::vec4 color, std::vector<Vertex>& out_vertices);
 
 	void create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices, std::vector<uint32_t>& out_indices);
 	void create_arrow(glm::vec4 color, std::vector<Vertex>& out_vertices);
