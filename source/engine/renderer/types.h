@@ -58,6 +58,7 @@ struct GpuMeshBuffers
 struct GpuDrawPushConstants
 {
 	glm::mat4 world;
+	glm::mat4 world_inverse_transpose;
 	VkDeviceAddress vertex_buffer;
 };
 

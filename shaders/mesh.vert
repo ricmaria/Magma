@@ -11,7 +11,6 @@ layout (location = 2) out vec2 out_uv;
 
 struct Vertex
 {
-
 	vec3 position;
 	float uv_x;
 	vec3 normal;
@@ -28,6 +27,7 @@ layout(buffer_reference, std430) readonly buffer VertexBuffer
 layout( push_constant ) uniform constants
 {
 	mat4 world;
+	mat4 world_inverse_transpose;
 	VertexBuffer vertex_buffer;
 } push_constants;
 
@@ -39,7 +39,7 @@ void main()
 
 	gl_Position =  scene_data.proj_view * push_constants.world * position;
 
-	out_normal = (push_constants.world * vec4(v.normal, 0.f)).xyz;
+	out_normal = normalize((push_constants.world_inverse_transpose * vec4(v.normal, 0.f)).xyz);
 	out_color = v.color.xyz * material_data.color_factors.xyz;	
 	out_uv.x = v.uv_x;
 	out_uv.y = v.uv_y;

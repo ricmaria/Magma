@@ -1155,9 +1155,9 @@ void VulkanRenderer::add_render_objects_to_context()
 	m_scene_data.sunlight_color = m_directional_light_color;
 	m_scene_data.sunlight_direction = glm::vec4(-m_directional_light_direction, 1.f); // The light direction is negated because the shaders expect it to be from the surface to the light
 
-	for (auto& render_object : m_render_object_id_to_render_object)
+	for (auto& render_object_pair : m_render_object_id_to_render_object)
 	{
-		render_object.second->renderable->add_to_render_context(render_object.second->transform, m_main_render_context);
+		render_object_pair.second->renderable->add_to_render_context(render_object_pair.second->transform, m_main_render_context);
 	}
 
 	m_stats.scene_update_time = stop_watch.get_elapsed_time_ms();
@@ -1382,6 +1382,7 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 			// calculate final mesh matrix
 			GpuDrawPushConstants push_constants;
 			push_constants.world = gpu_render_object.transform;
+			push_constants.world_inverse_transpose = glm::transpose(glm::inverse(gpu_render_object.transform));
 			push_constants.vertex_buffer = gpu_render_object.vertex_buffer_address;
 
 			vkCmdPushConstants(cmd, gpu_render_object.material_instance->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GpuDrawPushConstants), &push_constants);
