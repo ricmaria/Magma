@@ -17,8 +17,7 @@ add_subdirectory(engine)
 
 add_executable(MagmaGame main.cpp)
 target_sources(MagmaGame PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/glm.natvis)
-
-# add_source_group(Visualizers "Visualizers" FILES my_project.natvis)
+set_target_properties(MagmaGame PROPERTIES DEBUGGER_WORKING_DIRECTORY "${parent_dir}" )
 
 target_link_libraries(MagmaGame PUBLIC MagmaEngine compiler_flags)
 

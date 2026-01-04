@@ -567,7 +567,7 @@ void VulkanRenderer::init_background_pipelines()
 	//create the compute pipeline
 
 	VkShaderModule gradient_shader;
-	if (!vkutil::load_shader_module("../shaders/gradient_color.comp.spv", m_device, &gradient_shader))
+	if (!vkutil::load_shader_module("shaders/gradient_color.comp.spv", m_device, &gradient_shader))
 	{
 		mge::log_error("Error when building the compute shader (gradient_color.comp)");
 	}
@@ -577,7 +577,7 @@ void VulkanRenderer::init_background_pipelines()
 	}
 
 	VkShaderModule sky_shader;
-	if (!vkutil::load_shader_module("../shaders/sky.comp.spv", m_device, &sky_shader))
+	if (!vkutil::load_shader_module("shaders/sky.comp.spv", m_device, &sky_shader))
 	{
 		mge::log_error("Error when building the sky compute shader (sky.comp)");
 	}
@@ -840,6 +840,10 @@ void VulkanRenderer::init_imgui()
 
 	// this initializes the core structures of imgui
 	ImGui::CreateContext();
+
+	// this sets the imgui settings file
+	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	io.IniFilename = "local/imgui.ini";
 
 	// this initializes imgui for SDL
 	ImGui_ImplSDL2_InitForVulkan(m_window);
