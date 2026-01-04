@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <string_view>
+
 #include "types.h"
 #include "descriptors.h"
 #include "gltf_mesh.h"
@@ -70,6 +72,20 @@ private:
 		}
 	private:
 		std::deque<std::function<void()>> m_deletors;
+	};
+
+	class GpuMarker
+	{
+	public:
+		GpuMarker(VkCommandBuffer cmd, std::string_view text);
+		~GpuMarker();
+
+		static void init(VkInstance instance);
+	private:
+		VkCommandBuffer m_cmd;
+
+		static PFN_vkCmdBeginDebugUtilsLabelEXT s_vkCmdBeginDebugUtilsLabelEXT;
+		static PFN_vkCmdEndDebugUtilsLabelEXT s_vkCmdEndDebugUtilsLabelEXT;
 	};
 
 	struct FrameData

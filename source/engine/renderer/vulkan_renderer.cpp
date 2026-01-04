@@ -255,6 +255,8 @@ void VulkanRenderer::init_vulkan()
 	m_instance = vkb_inst.instance;
 	m_debug_messenger = vkb_inst.debug_messenger;
 
+	GpuMarker::init(m_instance);
+
 	SDL_Vulkan_CreateSurface(m_window, m_instance, &m_surface);
 
 	//vulkan 1.3 features
@@ -1208,6 +1210,8 @@ void VulkanRenderer::update_imgui()
 
 void VulkanRenderer::draw_background(VkCommandBuffer cmd)
 {
+	GpuMarker marker(cmd, "Background");
+
 	// make a clear-color from frame number. This will flash with a 120 frame period.
 	VkClearColorValue clear_value = { { 0.0f, 0.0f, 0.0f, 1.0f } };
 
@@ -1329,6 +1333,8 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 	VkRenderingInfo render_info = vkinit::rendering_info(m_draw_extent, &color_attachment, &depth_attachment);
 
+	GpuMarker marker(cmd, "Render Context");
+
 	vkCmdBeginRendering(cmd, &render_info);
 
 	// draw meshes
@@ -1394,15 +1400,23 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 			m_stats.triangle_count += gpu_render_object.index_count / 3;
 		};
 
-	for (auto& opaque_draw : opaque_draws)
 	{
-		draw(m_main_render_context.opaque_surfaces[opaque_draw]);
+		GpuMarker marker(cmd, "Opaque");
+
+		for (auto& opaque_draw : opaque_draws)
+		{
+			draw(m_main_render_context.opaque_surfaces[opaque_draw]);
+		}
 	}
 
-	for (auto& transparent_draw : transparent_draws)
 	{
-		draw(m_main_render_context.transparent_surfaces[transparent_draw]);
-	}
+		GpuMarker marker(cmd, "Transparent");
+
+		for (auto& transparent_draw : transparent_draws)
+		{
+			draw(m_main_render_context.transparent_surfaces[transparent_draw]);
+		}
+	}	
 
 	vkCmdEndRendering(cmd);
 
@@ -1413,6 +1427,8 @@ void VulkanRenderer::draw_main_render_context(VkCommandBuffer cmd)
 
 void VulkanRenderer::draw_imgui(VkCommandBuffer cmd, VkImageView targetImageView)
 {
+	GpuMarker marker(cmd, "ImGui");
+
 	VkRenderingAttachmentInfo color_attachment = vkinit::attachment_info(targetImageView, nullptr, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 	VkRenderingInfo render_info = vkinit::rendering_info(m_swapchain_extent, &color_attachment, nullptr);
 
@@ -1542,4 +1558,27 @@ void VulkanRenderer::update_render_object_transform(RenderObjectId id, const Tra
 	{
 		it->second->transform = transform.get_matrix();
 	}
+}
+
+VulkanRenderer::GpuMarker::GpuMarker(VkCommandBuffer cmd, std::string_view text)
+	: m_cmd(cmd)
+{
+	VkDebugUtilsLabelEXT markerInfo = {};
+	markerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
+	markerInfo.pLabelName = text.data();
+	s_vkCmdBeginDebugUtilsLabelEXT(m_cmd, &markerInfo);
+}
+
+VulkanRenderer::GpuMarker::~GpuMarker()
+{
+	s_vkCmdEndDebugUtilsLabelEXT(m_cmd);
+}
+
+PFN_vkCmdBeginDebugUtilsLabelEXT VulkanRenderer::GpuMarker::s_vkCmdBeginDebugUtilsLabelEXT = nullptr;
+PFN_vkCmdEndDebugUtilsLabelEXT VulkanRenderer::GpuMarker::s_vkCmdEndDebugUtilsLabelEXT = nullptr;
+
+void VulkanRenderer::GpuMarker::init(VkInstance instance)
+{
+	s_vkCmdBeginDebugUtilsLabelEXT = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(instance, "vkCmdBeginDebugUtilsLabelEXT");
+	s_vkCmdEndDebugUtilsLabelEXT = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetInstanceProcAddr(instance, "vkCmdEndDebugUtilsLabelEXT");
 }
